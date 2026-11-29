@@ -701,7 +701,9 @@ describe('jest-assert-no-skipped CLI', () => {
   });
 
   it('a list of skipped tests larger than 64 KB arrives in full: the exit goes through exitCode, not process.exit', async () => {
-    const tests = Array.from({ length: 3000 }, (_, index) => ({
+    // 10 000 names, about 590 KB: far above any pipe buffer (64 KB on Linux, 16-64 KB on macOS), so the child
+    // is still writing while the reader stalls, whatever the language or length of the lines.
+    const tests = Array.from({ length: 10_000 }, (_, index) => ({
       status: 'pending',
       fullName: `skipped test number ${index} ${'x'.repeat(20)}`,
     }));
@@ -709,7 +711,7 @@ describe('jest-assert-no-skipped CLI', () => {
       join(work, 'r.json'),
       JSON.stringify({
         success: true,
-        numTotalTests: 3000,
+        numTotalTests: 10_000,
         testResults: [{ name: 'a.spec.ts', assertionResults: tests }],
       }),
     );
@@ -719,17 +721,21 @@ describe('jest-assert-no-skipped CLI', () => {
     const child = spawn(process.execPath, [ASSERT, join(work, 'r.json')], {
       stdio: ['ignore', 'ignore', 'pipe'],
     });
-    child.stderr.pause();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    // Listeners first, pause second. With no data listener Node treats stderr as unused: when the child
+    // exits it drains and discards that stream, and 'close' may fire before a late listener is attached
+    // (the test then hung on Linux once the output got shorter). A paused stream with a listener keeps the data.
     let stderr = '';
     child.stderr.on('data', (chunk: Buffer) => {
       stderr += chunk.toString();
     });
+    const closed = new Promise<number | null>((resolve) => child.once('close', resolve));
+    child.stderr.pause();
+    await new Promise((resolve) => setTimeout(resolve, 500));
     child.stderr.resume();
-    const status = await new Promise<number | null>((resolve) => child.once('close', resolve));
+    const status = await closed;
     expect(status).toBe(1);
     expect(Buffer.byteLength(stderr)).toBeGreaterThan(64 * 1024);
-    expect(stderr).toContain('skipped test number 2999');
+    expect(stderr).toContain('skipped test number 9999');
     // A child node process plus a 500 ms stall: under a loaded CI runner this outgrew jest's 5 s default.
   }, 30_000);
 
