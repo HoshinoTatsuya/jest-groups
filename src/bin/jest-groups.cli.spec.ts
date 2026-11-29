@@ -730,7 +730,8 @@ describe('jest-assert-no-skipped CLI', () => {
     expect(status).toBe(1);
     expect(Buffer.byteLength(stderr)).toBeGreaterThan(64 * 1024);
     expect(stderr).toContain('skipped test number 2999');
-  });
+    // A child node process plus a 500 ms stall: under a loaded CI runner this outgrew jest's 5 s default.
+  }, 30_000);
 
   it('an empty report: code 1: "no skipped tests" does not equal "no tests found"', () => {
     expect(check({ numTotalTests: 0, testResults: [] })).toBe(1);
