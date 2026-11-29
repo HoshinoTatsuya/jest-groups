@@ -1,4 +1,4 @@
-/** Флаги раннера (до `--`) после разбора. */
+/** The runner flags (before `--`) after parsing. */
 export interface RunnerArgs {
   readonly out: string;
   readonly dryRun: boolean;

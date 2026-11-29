@@ -10,26 +10,26 @@ import type { TypescriptApi } from './types/typescript-api.type';
 
 const TEST_CALLEES: ReadonlySet<string> = new Set(['it', 'test', 'xit', 'fit', 'xtest']);
 const ITERATING_METHODS: ReadonlySet<string> = new Set(['forEach', 'map', 'flatMap']);
-// Те же имена, что TEST_CALLEES: прежде xit/fit/xtest регулярка не видела вовсе.
+// The same names as TEST_CALLEES: previously the regex did not see xit/fit/xtest at all.
 const FALLBACK_TEST_CALL = /\b(?:[xf]?it|x?test)(?:\.\w+)*\s*\(/g;
 
 /**
- * Оценка числа тестов файла по тексту и то, доказана ли она текстом.
+ * An estimate of the number of tests of a file by its text, and whether the text proves it.
  *
- * Таблица `.each`, `for..of` и `forEach`/`map` считаются по длине литерала —
- * и литерала КОНСТАНТЫ того же файла (`const CASES = [...]`, с `as const`,
- * `satisfies`, распаковкой других таких констант, `.map` и
- * `Object.entries/keys/values` объекта-литерала). Прежде таблица из
- * переменной шла за 5 строк, и «золотая» спека на 114 случаев оценивалась
- * в 5 тестов. `let`, имя, объявленное в файле дважды, `.filter` и распаковка
- * неизвестного — не доказуемы: оценка повторов и `certain: false`.
+ * An `.each` table, `for..of` and `forEach`/`map` are counted by the length of a literal,
+ * including a literal of a CONSTANT of the same file (`const CASES = [...]`, with `as const`,
+ * `satisfies`, spreading other such constants, `.map` and
+ * `Object.entries/keys/values` of an object literal). Previously a table from
+ * a variable counted as 5 rows, and a "golden" spec with 114 cases was estimated
+ * at 5 tests. `let`, a name declared twice in the file, `.filter` and spreading
+ * something unknown are not provable: an estimate of the repeats and `certain: false`.
  *
- * Без TypeScript (его нет в проекте) — подсчёт вызовов регуляркой; `.each`, цикл с вызовом
- * теста внутри (`repeatsTestCalls`) или ни одного вызова — `certain: false`.
+ * Without TypeScript (the project does not have it), calls are counted by a regex; `.each`, a loop with a test
+ * call inside (`repeatsTestCalls`) or no call at all give `certain: false`.
  *
- * `typescript` — JS API (5.x, 6.x, `@typescript/typescript6`); модуль без
- * него (главный вход TypeScript 7) — отказ с объяснением, а не TypeError на
- * первом обращении.
+ * `typescript` is the JS API (5.x, 6.x, `@typescript/typescript6`); a module without
+ * it (the main entry of TypeScript 7) is refused with an explanation, not a TypeError on
+ * the first access.
  */
 export const assessTests = (typescript: TypescriptApi | null, path: string, text: string): TestAssessment => {
   if (typescript === null) {
@@ -39,16 +39,16 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
   if (!isTypescriptApi(typescript)) {
     const version = (typescript as { version?: unknown }).version;
     throw new JestGroupsError(
-      `typescript ${typeof version === 'string' ? version : 'неизвестной версии'} без JS API ` +
-        `(нужны ${TYPESCRIPT_API_MEMBERS.functions.length} функций, createSourceFile и др.): у TypeScript 7 ` +
-        'главный вход — только { version }; передайте @typescript/typescript6 или null (оценка регуляркой)',
+      `typescript ${typeof version === 'string' ? version : 'of an unknown version'} without the JS API ` +
+        `(${TYPESCRIPT_API_MEMBERS.functions.length} functions are required, createSourceFile and others): in TypeScript 7 ` +
+        'the main entry is only { version }; pass @typescript/typescript6 or null (a regex estimate)',
     );
   }
-  // Внутри — типы API той линии, на которой собран пакет; наружу они не выходят.
+  // Inside are the API types of the line the package is built on; they do not leak out.
   const ts = typescript as unknown as typeof Ts;
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
 
-  // Константы файла по имени; имя, объявленное больше одного раза, — не доказуемо.
+  // The file constants by name; a name declared more than once is not provable.
   const declarations = new Map<string, Ts.VariableDeclaration[]>();
   const collect = (node: Ts.Node): void => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
@@ -76,7 +76,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
     }
     return current;
   };
-  /** Инициализатор единственной const-декларации имени; иначе null. */
+  /** The initializer of the only const declaration of a name; otherwise null. */
   const constant = (name: string): Ts.Expression | null => {
     const found = declarations.get(name) ?? [];
     const only = found[0];
@@ -88,7 +88,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
       ? only.initializer
       : null;
   };
-  /** Длина таблицы, если текст её доказывает; иначе null. */
+  /** The table length, if the text proves it; otherwise null. */
   const lengthOf = (node: Ts.Expression, depth: number): number | null => {
     if (depth > 8) {
       return null;
@@ -156,8 +156,8 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
     return ts.isIdentifier(current) ? current.text : null;
   };
   const isEach = (node: Ts.Node): boolean => ts.isPropertyAccessExpression(node) && node.name.text === 'each';
-  // Строки таблицы без заголовка. Непустые строки, а не строки с `|`: таблица
-  // из одной колонки разделителей не имеет, и по `|` её строк было ноль.
+  // Table rows without the header. Non-empty rows, not rows with `|`: a table
+  // of one column has no separators, and counting by `|` gave zero rows.
   const templateRows = (template: Ts.Node): number =>
     Math.max(
       1,
@@ -167,7 +167,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
         .split('\n')
         .filter((line) => line.trim() !== '').length - 1,
     );
-  /** Множитель вычисляется один раз и только по требованию. */
+  /** The multiplier is computed once and only on demand. */
   const once = (size: () => number): (() => number) => {
     let value: number | undefined;
     return () => {
@@ -175,7 +175,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
       return value;
     };
   };
-  // Множитель повтора узла; неизвестный — лениво: только если внутри есть тест.
+  // The repeat multiplier of a node; an unknown one lazily: only if there is a test inside.
   const loopSize = (node: Ts.Node): (() => number) | null => {
     if (ts.isForOfStatement(node)) {
       return once(() => tableSize(node.expression));
@@ -195,7 +195,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
   };
 
   let total = 0;
-  /** Тест под повтором `repeat` — множитель повтора вычисляется только здесь. */
+  /** A test under a `repeat`: the repeat multiplier is computed only here. */
   const count = (repeat: readonly (() => number)[], times: number): void => {
     total += repeat.reduce((product, size) => product * size(), times);
   };
@@ -220,7 +220,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
   const visit = (node: Ts.Node, repeat: readonly (() => number)[]): void => {
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
-      // it.each([...])('имя', fn) и describe.each([...])('имя', fn)
+      // it.each([...])('name', fn) and describe.each([...])('name', fn)
       if (ts.isCallExpression(callee) && isEach(callee.expression)) {
         if (
           visitTable(
@@ -233,7 +233,7 @@ export const assessTests = (typescript: TypescriptApi | null, path: string, text
           return;
         }
       }
-      // it.each`таблица`('имя', fn)
+      // it.each`table`('name', fn)
       if (ts.isTaggedTemplateExpression(callee) && isEach(callee.tag)) {
         if (
           visitTable(

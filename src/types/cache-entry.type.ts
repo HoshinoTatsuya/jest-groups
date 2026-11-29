@@ -1,30 +1,30 @@
 import type { Estimator } from './estimator.type';
 
 /**
- * Факт о файле спеки из прошлого прогона. Свеж, только пока у файла те же
- * `mtimeMs` и `size`, что были ДО прогона, давшего факт: правка после него —
- * и число планируется заново (`plannedTests`): факт, рост по тексту с
- * калибровкой этого файла, рост размера.
+ * A fact about a spec file from a previous run. Fresh only while the file has the same
+ * `mtimeMs` and `size` as BEFORE the run that gave the fact: an edit after it
+ * and the number is planned again (`plannedTests`): the fact, growth by the text with
+ * the calibration of this file, growth of the size.
  */
 export interface CacheEntry {
   readonly tests: number;
   readonly mtimeMs: number;
   readonly size: number;
-  /** Время выполнения файла в прошлом прогоне, мс (из отчёта); нет — неизвестно. */
+  /** The file execution time in the previous run, ms (from the report); absent means unknown. */
   readonly durationMs?: number;
   /**
-   * Оценка по тексту ТОГО ЖЕ содержимого, что дало факт (без запаса). Пара
-   * «факт / оценка» калибрует оценку файла: правка, добавившая k видимых
-   * тестов, планируется как k × (факт / оценка), а не как k. Нет — запись до
+   * The text estimate of THE SAME content that gave the fact (without a margin). The pair
+   * "fact / estimate" calibrates the file estimate: an edit that added k visible
+   * tests is planned as k × (fact / estimate), not as k. Absent means an entry before
    * 0.6.0.
    */
   readonly estimate?: number;
   /**
-   * Оценщик `estimate`. Оценка другого оценщика (проект перешёл на
-   * TypeScript 7 без typescript6 или поставил его) не калибрует: прежде
-   * «факт 8 / регулярка 1» умножал прирост, видимый AST, в 8 раз. Нет — запись
-   * до 0.6.1: считается оценкой ТЕКУЩЕГО оценщика (так было у всех, кроме
-   * проектов на TypeScript 7, которые до 0.6.1 не запускались вовсе).
+   * The `estimate` estimator. An estimate by another estimator (the project moved to
+   * TypeScript 7 without typescript6 or installed it) does not calibrate: previously
+   * "fact 8 / regex 1" multiplied the growth visible to the AST by 8. Absent means an entry
+   * before 0.6.1: it is considered an estimate of the CURRENT estimator (that was the case for all except
+   * projects on TypeScript 7, which did not run at all before 0.6.1).
    */
   readonly estimator?: Estimator;
 }

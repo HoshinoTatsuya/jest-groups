@@ -6,8 +6,8 @@ import type { ProcessRunner } from '../types/process-runner.type';
 import { runMergeCli } from './run-merge-cli';
 
 /**
- * CLI склейки шардов: файлы, коды выхода и покрытие шардов jest с порогом по слитому. Команда
- * jest подменена портом процессов: порог берётся из её `--showConfig`.
+ * The shard merge CLI: files, exit codes and the coverage of jest shards with a threshold over the merged one. The jest
+ * command is replaced by a process port: the threshold is taken from its `--showConfig`.
  */
 describe('runMergeCli', () => {
   let work = '';
@@ -42,7 +42,7 @@ describe('runMergeCli', () => {
     );
     return path;
   };
-  /** Покрытие шарда: файл из двух операторов, шард выполнил отмеченные. */
+  /** Shard coverage: a file of two statements, the shard executed the marked ones. */
   const writeCoverage = (name: string, hits: [number, number]): string => {
     const file = at('src/a.ts');
     const span = (line: number) => ({ start: { line, column: 0 }, end: { line, column: 10 } });
@@ -75,7 +75,7 @@ describe('runMergeCli', () => {
   const merge = (argv: string[], run: ProcessRunner = showConfig(undefined)) =>
     runMergeCli(argv, run, (line) => lines.push(line));
 
-  it('два шарда — склеенный отчёт всего набора, код 0', async () => {
+  it('two shards: a merged report of the whole suite, code 0', async () => {
     const code = await merge([
       '--out',
       at('merged.json'),
@@ -88,16 +88,16 @@ describe('runMergeCli', () => {
       jestGroups: unknown;
     };
     expect(merged).toMatchObject({ numTotalTests: 2, jestGroups: { tool: 'jest', groups: 2, shards: 2 } });
-    expect(lines).toEqual(['[склейка шардов] шардов 2, групп 2, тестов 2']);
+    expect(lines).toEqual(['[shard merge] shards 2, groups 2, tests 2']);
   });
 
-  it('отказ склейки — код 2, и прежний зелёный отчёт удалён: его не прочтут как свежий', async () => {
+  it('a merge failure: code 2, and the previous green report is removed: it will not be read as fresh', async () => {
     writeFileSync(at('merged.json'), '{"success":true}');
     expect(await merge(['--out', at('merged.json'), writeShard(1, 2, ['a.spec.ts'])])).toBe(2);
     expect(existsSync(at('merged.json'))).toBe(false);
   });
 
-  it('покрытие шардов сливается, порог проекта сверяется по слитому: 50 % + 50 % = 100 % проходит 90 %', async () => {
+  it('shard coverage is merged, the project threshold is checked over the merged one: 50 % + 50 % = 100 % passes 90 %', async () => {
     const shards = [writeShard(1, 2, ['a.spec.ts']), writeShard(2, 2, ['b.spec.ts'])];
     const argv = [
       '--out',
@@ -120,7 +120,7 @@ describe('runMergeCli', () => {
     expect(coverage[at('src/a.ts')]?.s).toEqual({ 0: 1, 1: 1 });
   });
 
-  it('слитое ниже порога — код 1, текст как у jest', async () => {
+  it('the merged one is below the threshold: code 1, the text as in jest', async () => {
     const argv = [
       '--out',
       at('merged.json'),
@@ -145,17 +145,17 @@ describe('runMergeCli', () => {
   });
 
   it.each([
-    ['покрытий меньше, чем шардов', ['--coverage', 'ONE'], 'покрытий шардов 1, отчётов 2', 'jest'],
-    ['без команды jest', ['--coverage', 'ONE', '--coverage', 'TWO'], 'нужна команда jest после «--»', null],
+    ['fewer coverages than shards', ['--coverage', 'ONE'], 'shard coverages 1, reports 2', 'jest'],
     [
-      'одно покрытие дважды',
-      ['--coverage', 'ONE', '--coverage', 'ONE'],
-      'покрытие шарда задано дважды',
-      'jest',
+      'without a jest command',
+      ['--coverage', 'ONE', '--coverage', 'TWO'],
+      'a jest command after "--" is required',
+      null,
     ],
-    ['шарды vitest', ['--coverage', 'ONE', '--coverage', 'TWO'], 'только jest', 'jest'],
-  ])('покрытие: %s — отказ (код 2)', async (name, coverageArgs, message, command) => {
-    const tool = name === 'шарды vitest' ? 'vitest' : 'jest';
+    ['one coverage twice', ['--coverage', 'ONE', '--coverage', 'ONE'], 'shard coverage given twice', 'jest'],
+    ['vitest shards', ['--coverage', 'ONE', '--coverage', 'TWO'], 'jest only', 'jest'],
+  ])('coverage: %s: refused (code 2)', async (name, coverageArgs, message, command) => {
+    const tool = name === 'vitest shards' ? 'vitest' : 'jest';
     const args = coverageArgs.map((arg) =>
       arg === 'ONE'
         ? writeCoverage('c1.json', [1, 0])

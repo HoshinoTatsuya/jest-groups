@@ -28,7 +28,7 @@ describe('findOwnedFlags (jest)', () => {
     ['-i'],
     ['-bi'],
     ['-ib'],
-  ])('%s — флаг раннера', (flag) => {
+  ])('%s: a runner flag', (flag) => {
     expect(owned([flag])).toEqual([flag]);
   });
 
@@ -45,11 +45,11 @@ describe('findOwnedFlags (jest)', () => {
     ['--changedSince=main'],
     ['a.spec.ts'],
     ['watch'],
-  ])('%s — не флаг раннера (контроль)', (flag) => {
+  ])('%s: not a runner flag (control)', (flag) => {
     expect(owned([flag])).toEqual([]);
   });
 
-  it('из смеси возвращает только флаги раннера, в порядке команды', () => {
+  it('returns only the runner flags from a mix, in the command order', () => {
     expect(owned(['--config', 'x.js', '--max-workers=3', '-b', '--watch-all'])).toEqual([
       '--max-workers=3',
       '--watch-all',
@@ -71,12 +71,12 @@ describe('findOwnedFlags (vitest)', () => {
     ['--reporter=dot'],
     ['--outputFile.json=x'],
     ['--ui'],
-  ])('%s — флаг или подкоманда раннера', (flag) => {
+  ])('%s: a runner flag or subcommand', (flag) => {
     expect(owned([flag])).toEqual([flag]);
   });
 
   it.each([['--config=vitest.config.ts'], ['--project=unit'], ['--no-watch'], ['--silent'], ['src']])(
-    '%s — не флаг раннера (контроль)',
+    '%s: not a runner flag (control)',
     (flag) => {
       expect(owned([flag])).toEqual([]);
     },
@@ -84,7 +84,7 @@ describe('findOwnedFlags (vitest)', () => {
 });
 
 describe('withoutFlag', () => {
-  it('снимает флаг во всех написаниях, со значением отдельным аргументом и через =', () => {
+  it('removes the flag in all spellings, with a value as a separate argument and through =', () => {
     expect(
       withoutFlag(
         [
@@ -104,8 +104,8 @@ describe('withoutFlag', () => {
   });
 });
 
-describe('группа jest', () => {
-  it('порог покрытия снят только при слиянии покрытия, флаг из команды убран', () => {
+describe('a jest group', () => {
+  it('the coverage threshold is removed only when merging coverage, the flag is removed from the command', () => {
     const args = (coverageDir?: string) =>
       JEST_TOOL.groupArgs({
         baseArgs: ['--config', 'c.js', '--coverageThreshold={"global":{"lines":90}}'],
@@ -129,11 +129,11 @@ describe('группа jest', () => {
       '--runTestsByPath',
       '/p/a.spec.ts',
     ]);
-    // Без слияния порог не трогается: покрытие не собирается, порог не действует.
+    // Without merging the threshold is not touched: coverage is not collected, the threshold does not apply.
     expect(args()).toContain('--coverageThreshold={"global":{"lines":90}}');
   });
 
-  it('«только изменённое» уходит в выборку, но не в группу', () => {
+  it('"changed only" goes into the selection, but not into the group', () => {
     expect(JEST_TOOL.listArgs(['--config', 'c.js'], 2, 'main')).toEqual([
       '--config',
       'c.js',
@@ -147,8 +147,8 @@ describe('группа jest', () => {
   });
 });
 
-describe('группа vitest', () => {
-  it('воркеры — флагом и переменной (переменная действует и на проекты с maxWorkers в конфиге)', () => {
+describe('a vitest group', () => {
+  it('workers by a flag and by a variable (the variable also applies to projects with maxWorkers in the config)', () => {
     expect(VITEST_TOOL.groupEnv(2)).toEqual({ VITEST_MAX_WORKERS: '2' });
     expect(
       VITEST_TOOL.groupArgs({ baseArgs: ['--config', 'v.ts'], reportPath: 'r', workers: 2, files: ['/a'] }),
@@ -160,7 +160,7 @@ describe('группа vitest', () => {
       '--reporter=json',
       '--outputFile.json=r',
       '--maxWorkers=2',
-      // Значение явно: у vitest 4 `--silent` берёт значение, и голый флаг съедал первый путь группы.
+      // The value explicitly: in vitest 4 `--silent` takes a value, and a bare flag ate the first group path.
       '--silent=true',
       '/a',
     ]);
@@ -175,8 +175,8 @@ describe('группа vitest', () => {
 });
 
 describe('parseVitestListOutput', () => {
-  it('файлы из массива объектов; файл в двух проектах — две записи', () => {
-    const stdout = `шум\n${JSON.stringify(
+  it('files from an array of objects; a file in two projects gives two entries', () => {
+    const stdout = `noise\n${JSON.stringify(
       [
         { file: '/p/a.test.ts', projectName: 'unit' },
         { file: '/p/a.test.ts', projectName: 'int' },
@@ -188,38 +188,38 @@ describe('parseVitestListOutput', () => {
     expect(parseVitestListOutput(stdout)).toEqual(['/p/a.test.ts', '/p/a.test.ts', '/p/b.test.ts']);
   });
 
-  it('вложенные скобки внутри объектов не обрывают массив', () => {
+  it('nested brackets inside objects do not cut the array', () => {
     expect(parseVitestListOutput('[{"file":"/a","tags":["x"]},{"file":"/b"}]\n')).toEqual(['/a', '/b']);
   });
 
-  it('массив строк — не выборка vitest; нет массива — null', () => {
+  it('an array of strings is not a vitest selection; no array gives null', () => {
     expect(parseVitestListOutput('["/a"]\n')).toBeNull();
-    expect(parseVitestListOutput('ничего\n')).toBeNull();
+    expect(parseVitestListOutput('nothing\n')).toBeNull();
   });
 });
 
 describe('vitestFilterUnits', () => {
-  it('файл, чьё имя — подстрока пути другого, идёт с ним одной единицей; остальные отдельно', () => {
-    // vitest 4.1 сравнивает фильтр подстрокой: `a.spec.ts` захватывает `data.spec.ts`.
+  it('a file whose name is a substring of another path goes with it as one unit; the others separately', () => {
+    // vitest 4.1 compares the filter as a substring: `a.spec.ts` captures `data.spec.ts`.
     expect(
       vitestFilterUnits(['a.spec.ts', 'data.spec.ts', 'b.spec.ts', 'x/c.spec.ts', 'y/x/c.spec.ts']),
     ).toEqual([['a.spec.ts', 'data.spec.ts'], ['b.spec.ts'], ['x/c.spec.ts', 'y/x/c.spec.ts']]);
   });
 
-  it('связь транзитивна: цепочка захватов — одна единица', () => {
+  it('the relation is transitive: a chain of captures is one unit', () => {
     expect(vitestFilterUnits(['b.ts', 'ab.ts', 'cab.ts', 'z.ts'])).toEqual([
       ['ab.ts', 'b.ts', 'cab.ts'],
       ['z.ts'],
     ]);
   });
 
-  it('регистр не важен (vitest сравнивает в нижнем регистре)', () => {
+  it('case does not matter (vitest compares in lower case)', () => {
     expect(vitestFilterUnits(['A.spec.ts', 'da.spec.ts'])).toEqual([['A.spec.ts', 'da.spec.ts']]);
   });
 });
 
 describe('parseShowConfigOutput', () => {
-  it('число проектов и порог покрытия из глобального конфига, шум обёртки вокруг', () => {
+  it('the number of projects and the coverage threshold from the global config, wrapper noise around', () => {
     const shown = JSON.stringify(
       {
         configs: [{ rootDir: '/p' }, { rootDir: '/p' }],
@@ -229,14 +229,14 @@ describe('parseShowConfigOutput', () => {
       null,
       '  ',
     );
-    expect(parseShowConfigOutput(`> pnpm\n${shown}\nготово\n`)).toEqual({
+    expect(parseShowConfigOutput(`> pnpm\n${shown}\ndone\n`)).toEqual({
       projects: 2,
       coverageThreshold: { global: { lines: 90 } },
       version: '30.5.2',
     });
   });
 
-  it('порога нет — null; вывода той формы нет — null', () => {
+  it('no threshold: null; no output of that form: null', () => {
     expect(parseShowConfigOutput(JSON.stringify({ configs: [{}], globalConfig: {}, version: 30 }))).toEqual({
       projects: 1,
       coverageThreshold: null,

@@ -1,20 +1,20 @@
 import type { TestEntry } from './types/test-entry.type';
 
 /**
- * Группы не больше `max` тестов — упаковкой first-fit decreasing: файлы от
- * тяжёлых к лёгким, каждый — в первую группу, где хватает места. Групп выходит
- * меньше, чем при раскладке по порядку имён (там лёгкий файл после тяжёлого
- * открывал новую группу), а каждая группа — это свой запуск jest с его
- * globalSetup. Файл тяжелее `max` идёт группой из одного файла — делить файл
- * раннер не умеет, и к такой группе ничего не добавляется.
+ * Groups of no more than `max` tests, packed first-fit decreasing: files from
+ * heavy to light, each into the first group where there is room. Fewer groups come out
+ * than with a layout by name order (there a light file after a heavy one
+ * opened a new group), and every group is its own jest run with its
+ * globalSetup. A file heavier than `max` goes in a group of one file: the runner cannot
+ * split a file, and nothing is added to such a group.
  *
- * `maxDurationMs` — второй потолок, по ожидаемому времени файлов (кэш
- * длительности): группа из 285 быстрых тестов и группа из 50 тяжёлых по числу
- * одинаковы, по нагрузке — нет. Файл без известного времени в этот потолок не
- * засчитывается.
+ * `maxDurationMs` is a second ceiling, by the expected time of the files (the duration
+ * cache): a group of 285 fast tests and a group of 50 heavy ones are the same by count,
+ * but not by load. A file without a known time is not counted towards
+ * this ceiling.
  *
- * Раскладка детерминирована: при равном числе тестов — по имени; внутри группы
- * файлы по имени, группы — в порядке открытия.
+ * The layout is deterministic: with an equal number of tests, by name; inside a group
+ * files by name, groups in the order they were opened.
  */
 export const planGroups = (
   entries: readonly TestEntry[],

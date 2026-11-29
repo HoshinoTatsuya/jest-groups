@@ -4,37 +4,37 @@ import type { JestReport } from './types/jest-report.type';
 import type { ReportMeta } from './types/report-meta.type';
 
 /**
- * Склейка отчётов шардов (`--shard i/n` на разных машинах CI) в один отчёт всего набора.
- * Отчёт одного шарда помечен частичным, и `jest-assert-no-skipped` его не примет; склеенный —
- * уже весь набор, если склейка доказала полноту. Доказательство — по пометкам раннера, а не по
- * числу файлов:
+ * Merging the reports of shards (`--shard i/n` on different CI machines) into one report of the whole suite.
+ * The report of one shard is marked partial, and `jest-assert-no-skipped` will not accept it; the merged one is
+ * already the whole suite if the merge proved completeness. The proof is by the runner marks, not by
+ * the number of files:
  *
- * - все отчёты — шарды одной раскладки (тот же инструмент, то же число шардов, тот же отпечаток
- *   плана): шарды разных выборок или версий кода складывались бы в «набор», которого нет;
- * - номера шардов — ровно 1…n, каждый по разу: пропавшая машина CI иначе выглядела бы чистым
- *   прогоном;
- * - ни один файл не числится в двух шардах.
+ * - all reports are shards of one layout (the same tool, the same number of shards, the same plan
+ *   fingerprint): shards of different selections or code versions would add up to a "suite" that does not exist;
+ * - the shard numbers are exactly 1…n, each once: a missing CI machine would otherwise look like a clean
+ *   run;
+ * - no file is listed in two shards.
  *
- * Причины частичности, кроме самого шарда (`changed-since …`), обязаны совпадать у всех шардов и
- * переходят в склеенный отчёт: «только изменённое» на всех машинах — всё ещё не весь набор.
- * Что каждый шард выполнил ровно свои файлы, проверил раннер в своём прогоне.
+ * Partiality reasons other than the shard itself (`changed-since …`) must coincide in all shards and
+ * go into the merged report: "changed only" on all machines is still not the whole suite.
+ * That every shard ran exactly its own files was checked by the runner in its run.
  */
 export const mergeShardReports = (
   inputs: readonly { readonly path: string; readonly report: JestReport }[],
 ): JestReport => {
   if (inputs.length === 0) {
-    throw new JestGroupsError('склеивать нечего: не задано ни одного отчёта шарда');
+    throw new JestGroupsError('nothing to merge: not a single shard report is given');
   }
   const shards = inputs.map(({ path, report }) => {
     const meta = report.jestGroups as ReportMeta | undefined;
     const match = typeof meta?.shard === 'string' ? /^(\d+)\/(\d+)$/.exec(meta.shard) : null;
     if (meta === undefined || match === null) {
-      throw new JestGroupsError(`${path}: не отчёт шарда раннера групп (нет пометки jestGroups.shard)`);
+      throw new JestGroupsError(`${path}: not a shard report of the group runner (no jestGroups.shard mark)`);
     }
     if (typeof meta.plan !== 'string' || !Array.isArray(meta.files)) {
       throw new JestGroupsError(
-        `${path}: в отчёте шарда нет отпечатка плана и списка файлов — отчёт записан версией раннера ` +
-          'до 0.9.0; перезапустите шард',
+        `${path}: the shard report has no plan fingerprint and no list of files: the report was written by a runner version ` +
+          'before 0.9.0; rerun the shard',
       );
     }
     const others = (meta.partial ?? '')
@@ -52,18 +52,18 @@ export const mergeShardReports = (
   });
   const [first] = shards;
   if (first === undefined) {
-    throw new JestGroupsError('склеивать нечего: не задано ни одного отчёта шарда');
+    throw new JestGroupsError('nothing to merge: not a single shard report is given');
   }
   for (const shard of shards) {
     const differs = [
-      shard.meta.tool !== first.meta.tool ? `инструмент ${shard.meta.tool} ≠ ${first.meta.tool}` : null,
-      shard.count !== first.count ? `шардов ${shard.count} ≠ ${first.count}` : null,
-      shard.meta.plan !== first.meta.plan ? `план ${shard.meta.plan} ≠ ${first.meta.plan}` : null,
-      shard.others !== first.others ? `причины частичности «${shard.others}» ≠ «${first.others}»` : null,
+      shard.meta.tool !== first.meta.tool ? `tool ${shard.meta.tool} ≠ ${first.meta.tool}` : null,
+      shard.count !== first.count ? `shards ${shard.count} ≠ ${first.count}` : null,
+      shard.meta.plan !== first.meta.plan ? `plan ${shard.meta.plan} ≠ ${first.meta.plan}` : null,
+      shard.others !== first.others ? `partiality reasons "${shard.others}" ≠ "${first.others}"` : null,
     ].filter((line): line is string => line !== null);
     if (differs.length > 0) {
       throw new JestGroupsError(
-        `${shard.path} и ${first.path} — шарды разных прогонов: ${differs.join('; ')}`,
+        `${shard.path} and ${first.path} are shards of different runs: ${differs.join('; ')}`,
       );
     }
   }
@@ -74,7 +74,7 @@ export const mergeShardReports = (
   const repeated = [...byIndex].filter(([, paths]) => paths.length > 1);
   if (repeated.length > 0) {
     throw new JestGroupsError(
-      `шард задан дважды: ${repeated.map(([index, paths]) => `${index}/${first.count} — ${paths.join(', ')}`).join('; ')}`,
+      `a shard is given twice: ${repeated.map(([index, paths]) => `${index}/${first.count}: ${paths.join(', ')}`).join('; ')}`,
     );
   }
   const missing = Array.from({ length: first.count }, (_, index) => index + 1).filter(
@@ -82,8 +82,8 @@ export const mergeShardReports = (
   );
   if (missing.length > 0) {
     throw new JestGroupsError(
-      `нет отчётов шардов ${missing.map((index) => `${index}/${first.count}`).join(', ')} — ` +
-        'без них склейка выглядела бы проверкой всего набора',
+      `no reports of shards ${missing.map((index) => `${index}/${first.count}`).join(', ')}: ` +
+        'without them the merge would look like a check of the whole suite',
     );
   }
   const owner = new Map<string, string>();
@@ -92,13 +92,13 @@ export const mergeShardReports = (
     for (const file of shard.meta.files ?? []) {
       const previous = owner.get(file);
       if (previous !== undefined) {
-        shared.push(`${file} (${previous} и ${shard.path})`);
+        shared.push(`${file} (${previous} and ${shard.path})`);
       }
       owner.set(file, shard.path);
     }
   }
   if (shared.length > 0) {
-    throw new JestGroupsError(`файлы числятся в двух шардах: ${shared.join(', ')}`);
+    throw new JestGroupsError(`files are listed in two shards: ${shared.join(', ')}`);
   }
   const ordered = [...shards].sort((left, right) => left.index - right.index);
   const meta: ReportMeta = {

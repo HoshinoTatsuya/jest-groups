@@ -7,10 +7,10 @@ import type { TestCache } from '../types/test-cache.type';
 import { isCacheEntry } from './is-cache-entry';
 
 /**
- * Кэш команды. Кэш — подсказка плана: нечитаемый значит «истории нет», а не
- * отказ. Команды без своего кэша получают факты из кэша до 0.5.0 (`{файл:
- * число}`) с отпечатком, который не совпадёт ни с одним файлом: такой факт
- * идёт только как нижняя граница (большее из него и оценки по тексту).
+ * The cache of a command. The cache is a plan hint: an unreadable one means "no history", not
+ * a failure. Commands without their own cache get facts from the pre-0.5.0 cache (`{file:
+ * number}`) with a fingerprint that matches no file: such a fact
+ * serves only as a lower bound (the larger of it and the text estimate).
  */
 export const readTestCache = (dir: string, key: string, command: readonly string[]): TestCache => {
   const files: Record<string, CacheEntry> = {};
@@ -23,7 +23,7 @@ export const readTestCache = (dir: string, key: string, command: readonly string
     }
     return { version: 2, command, files };
   } catch {
-    // своей истории нет — пробуем прежний общий кэш
+    // no history of its own: try the old shared cache
   }
   try {
     const legacy = JSON.parse(readFileSync(join(dir, LEGACY_CACHE_FILE), 'utf8')) as Record<string, unknown>;
@@ -33,7 +33,7 @@ export const readTestCache = (dir: string, key: string, command: readonly string
       }
     }
   } catch {
-    // и её нет
+    // and that is missing too
   }
   return { version: 2, command, files };
 };

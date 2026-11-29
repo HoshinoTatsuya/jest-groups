@@ -5,48 +5,48 @@ import { parseListTestsOutput } from './parse-list-tests-output';
 import { readPositiveInt } from './read-positive-int';
 
 describe('parseListTestsOutput', () => {
-  it('берёт последнюю строку-массив, пропуская заголовок обёртки', () => {
+  it('takes the last array line, skipping the wrapper header', () => {
     expect(parseListTestsOutput('> pnpm run test\n["/a.spec.ts","/b.spec.ts"]\n')).toEqual([
       '/a.spec.ts',
       '/b.spec.ts',
     ]);
   });
 
-  it('массив не из строк — не выборка', () => {
+  it('an array not of strings is not a selection', () => {
     expect(parseListTestsOutput('[1,2]\n')).toBeNull();
   });
 
-  it('нет списка — null, а не пустая выборка', () => {
-    expect(parseListTestsOutput('ничего\n')).toBeNull();
+  it('no list: null, not an empty selection', () => {
+    expect(parseListTestsOutput('nothing\n')).toBeNull();
   });
 
-  it('пустой список — пустая выборка (отказ решает вызывающий)', () => {
+  it('an empty list is an empty selection (the caller decides on the refusal)', () => {
     expect(parseListTestsOutput('[]\n')).toEqual([]);
   });
 
-  // Сам jest печатает выборку одной строкой, но команда после `--` бывает
-  // обёрткой с отступами. Построчный поиск видел в таком выводе только `[` и
-  // отвечал «списка нет». Строки журнала после массива — тоже из обёрток.
-  it('массив с отступами по строке на элемент (CRLF, журнал после) — выборка, а не «списка нет»', () => {
+  // jest itself prints the selection on one line, but the command after `--` may be
+  // a wrapper with indentation. A line-by-line search saw only `[` in such output and
+  // answered "no list". Log lines after the array also come from wrappers.
+  it('an array with indentation, one line per element (CRLF, a log after it): a selection, not "no list"', () => {
     const files = ['/a.spec.ts', '/app/[id]/b.spec.ts'];
-    const stdout = `> wrapper\r\n${JSON.stringify(files, null, 2).replaceAll('\n', '\r\n')}\r\n[info] готово\r\n`;
+    const stdout = `> wrapper\r\n${JSON.stringify(files, null, 2).replaceAll('\n', '\r\n')}\r\n[info] done\r\n`;
     expect(parseListTestsOutput(stdout)).toEqual(files);
   });
 
-  it('скобки внутри пути — не начало и не конец массива', () => {
-    // `[]` в пути, сочти его началом массива, читался бы пустой выборкой.
+  it('brackets inside a path are neither the start nor the end of an array', () => {
+    // A `[]` in a path, taken for the start of an array, would be read as an empty selection.
     expect(parseListTestsOutput('["/app/[]/a.spec.ts"]\n')).toEqual(['/app/[]/a.spec.ts']);
-    // Незакрытая `[` в пути, считай её скобкой, оставила бы массив незакрытым.
+    // An unclosed `[` in a path, if counted as a bracket, would leave the array unclosed.
     expect(parseListTestsOutput('["/app/[slug/a.spec.ts"]\n')).toEqual(['/app/[slug/a.spec.ts']);
   });
 
-  it('незакрытый массив — null', () => {
+  it('an unclosed array: null', () => {
     expect(parseListTestsOutput('[\n  "/a.spec.ts",\n')).toBeNull();
   });
 });
 
 describe('mergeReports', () => {
-  it('суммирует счётчики и сливает результаты сьютов', () => {
+  it('sums the counters and merges the suite results', () => {
     const merged = mergeReports([
       { numTotalTests: 3, numFailedTests: 0, success: true, startTime: 20, testResults: [{ name: 'a' }] },
       { numTotalTests: 4, numFailedTests: 1, success: false, startTime: 10, testResults: [{ name: 'b' }] },
@@ -58,18 +58,18 @@ describe('mergeReports', () => {
     expect(merged.testResults?.map((suite) => suite.name)).toEqual(['a', 'b']);
   });
 
-  it('успех — только если успешны все группы', () => {
+  it('success only if all groups succeeded', () => {
     expect(mergeReports([{ success: true }, { success: true }]).success).toBe(true);
     expect(mergeReports([{ success: true }, {}]).success).toBe(false);
   });
 
-  it('пустой список отчётов — исключение, а не «успех»', () => {
-    expect(() => mergeReports([])).toThrow('нет ни одного отчёта');
+  it('an empty list of reports: an exception, not "success"', () => {
+    expect(() => mergeReports([])).toThrow('not a single group report');
   });
 });
 
 describe('findSkippedTests', () => {
-  it('находит pending, skipped, todo и disabled и не трогает passed/failed', () => {
+  it('finds pending, skipped, todo and disabled and does not touch passed/failed', () => {
     const skipped = findSkippedTests({
       testResults: [
         {
@@ -81,7 +81,7 @@ describe('findSkippedTests', () => {
             { status: 'skipped', fullName: 's' },
             { status: 'todo', fullName: 't' },
             { status: 'disabled', fullName: 'd' },
-            // `fit`: тест выполнялся — не пропуск (пропущенные им соседи приходят как pending).
+            // `fit`: the test ran: not a skip (the neighbours it skipped come as pending).
             { status: 'focused', fullName: 'f' },
           ],
         },
@@ -92,16 +92,16 @@ describe('findSkippedTests', () => {
 });
 
 describe('readPositiveInt', () => {
-  it('пусто — значение по умолчанию', () => {
+  it('empty: the default value', () => {
     expect(readPositiveInt(undefined, 300, 'X')).toBe(300);
     expect(readPositiveInt('', 300, 'X')).toBe(300);
   });
 
-  it('целое больше нуля — как есть', () => {
+  it('an integer greater than zero: as is', () => {
     expect(readPositiveInt('150', 300, 'X')).toBe(150);
   });
 
-  it.each(['0', '-1', '1.5', 'abc'])('«%s» — исключение, а не тихий откат', (raw) => {
+  it.each(['0', '-1', '1.5', 'abc'])('"%s": an exception, not a silent fallback', (raw) => {
     expect(() => readPositiveInt(raw, 300, 'X')).toThrow('X');
   });
 });
@@ -118,11 +118,11 @@ describe('findRunFailures', () => {
     ],
   };
 
-  it('успешный отчёт — причин нет (контроль)', () => {
+  it('a successful report: no reasons (control)', () => {
     expect(findRunFailures(ok)).toEqual([]);
   });
 
-  it('сьют не загрузился (синтаксическая ошибка): ни одного теста, пропусков нет — отказ', () => {
+  it('a suite did not load (a syntax error): not a single test, no skipped tests: refused', () => {
     const report = {
       ...ok,
       success: false,
@@ -132,34 +132,36 @@ describe('findRunFailures', () => {
     };
 
     expect(findRunFailures(report)).toEqual(
-      expect.arrayContaining(['/broken.spec.ts: сьют не загрузился — ни одного теста']),
+      expect.arrayContaining(['/broken.spec.ts: the suite did not load: not a single test']),
     );
   });
 
-  it('упавшие тесты — отказ, даже если success ошибочно true', () => {
-    expect(findRunFailures({ ...ok, numFailedTests: 1 })).toEqual(['упало тестов: 1']);
+  it('failed tests: refused, even if success is wrongly true', () => {
+    expect(findRunFailures({ ...ok, numFailedTests: 1 })).toEqual(['failed tests: 1']);
   });
 
   /**
-   * Каждый признак — отдельно, при success: true: проверка, ставившая сразу
-   * несколько, была зелёной без любого одного из них (рубежи маскировали друг
-   * друга).
+   * Each sign separately, with success: true: a check that set several
+   * at once was green without any single one of them (the defences masked each
+   * other).
    */
   it.each([
-    ['numFailedTestSuites', 'упало сьютов: 1'],
-    ['numRuntimeErrorTestSuites', 'сьютов с ошибкой выполнения: 1'],
-  ])('%s > 0 — отказ сам по себе, даже если success ошибочно true', (field, reason) => {
+    ['numFailedTestSuites', 'failed suites: 1'],
+    ['numRuntimeErrorTestSuites', 'suites with a runtime error: 1'],
+  ])('%s > 0: refused by itself, even if success is wrongly true', (field, reason) => {
     expect(findRunFailures({ ...ok, [field]: 1 })).toEqual([reason]);
   });
 
-  it('нет testResults — отказ', () => {
+  it('no testResults: refused', () => {
     const { testResults: _dropped, ...withoutResults } = ok;
     expect(findRunFailures(withoutResults)).toEqual([
-      'в отчёте нет списка сьютов (testResults) — что выполнялось, не определить',
+      'the report has no list of suites (testResults): what was run cannot be determined',
     ]);
   });
 
-  it('success не true — отказ', () => {
-    expect(findRunFailures({ ...ok, success: false })).toEqual(['отчёт не успешен (success: false)']);
+  it('success is not true: refused', () => {
+    expect(findRunFailures({ ...ok, success: false })).toEqual([
+      'the report did not succeed (success: false)',
+    ]);
   });
 });

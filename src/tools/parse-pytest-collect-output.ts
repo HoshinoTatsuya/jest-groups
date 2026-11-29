@@ -1,10 +1,10 @@
 /**
- * Выборка из вывода `pytest --collect-only -q`: запись на КАЖДЫЙ тест (путь
- * файла повторяется по числу тестов) — число тестов файла известно точно.
- * Понимает обе тихие формы: `-q` (`путь::тест` на строку) и `-qq` (`путь: N`,
- * если в команде уже есть `-q`). Строк той формы нет вовсе — null: это отказ,
- * а не пустая выборка; пустую выборку pytest отвечает кодом 5 и строкой «no
- * tests collected» — тогда пустой массив.
+ * The selection from the output of `pytest --collect-only -q`: an entry for EVERY test (the file path
+ * repeats by the number of tests): the number of tests of a file is known exactly.
+ * Understands both quiet forms: `-q` (`path::test` per line) and `-qq` (`path: N`,
+ * if the command already has `-q`). No lines of that form at all gives null: this is a failure,
+ * not an empty selection; for an empty selection pytest answers with code 5 and the line "no
+ * tests collected": then an empty array.
  */
 export const parsePytestCollectOutput = (stdout: string): string[] | null => {
   const paths: string[] = [];

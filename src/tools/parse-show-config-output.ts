@@ -1,9 +1,9 @@
 import { findLastJson } from '../find-last-json';
 
 /**
- * Из вывода `jest --showConfig`: число проектов, порог покрытия (глобальный
- * конфиг, с учётом флагов команды) и версия jest (по ней — текст отказа
- * порога). null — вывода той формы нет.
+ * From the output of `jest --showConfig`: the number of projects, the coverage threshold (the global
+ * config, taking the command flags into account) and the jest version (the threshold failure text
+ * depends on it). null means there is no output of that form.
  */
 export const parseShowConfigOutput = (
   stdout: string,

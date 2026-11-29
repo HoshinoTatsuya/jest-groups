@@ -1,10 +1,10 @@
 import { deepFreeze } from '../deep-freeze';
 
 /**
- * Каталог кэша раннера относительно корня проекта. В нём — по файлу на
- * инструмент и команду выборки (`<инструмент>-<хэш команды>.json`) и
- * состояние последнего прогона рядом. `counts.json` — кэш до 0.5.0: общий на
- * все команды, читается только как подсказка для команды без своей истории.
+ * The runner cache directory relative to the project root. It holds one file per
+ * tool and selection command (`<tool>-<command hash>.json`) and
+ * the state of the last run next to them. `counts.json` is the pre-0.5.0 cache: shared by
+ * all commands, it is read only as a hint for a command without its own history.
  */
 export const CACHE_DIR_SEGMENTS = ['node_modules', '.cache', 'jest-test-groups'] as const;
 

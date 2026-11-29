@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { GROUP_STATUS } from '../constants/group-status.constant';
 import type { RunState } from '../types/run-state.type';
 
-/** Состояние последнего прогона команды; нет или не той формы — null. */
+/** The state of the last run of a command; absent or of the wrong shape gives null. */
 export const readRunState = (dir: string, key: string): RunState | null => {
   try {
     const raw = JSON.parse(readFileSync(join(dir, `${key}.last-run.json`), 'utf8')) as Partial<RunState>;
@@ -21,7 +21,7 @@ export const readRunState = (dir: string, key: string): RunState | null => {
       return raw as RunState;
     }
   } catch {
-    // состояния нет
+    // there is no state
   }
   return null;
 };

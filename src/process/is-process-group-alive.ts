@@ -1,8 +1,8 @@
 import { assertSignalablePid } from './assert-signalable-pid';
 
 /**
- * Есть ли в группе `pgid` хоть один процесс. `kill(-pgid, 0)` сигнала не шлёт,
- * только проверяет: ESRCH — группы нет, EPERM — есть, но чужая (тоже «жива»).
+ * Whether the group `pgid` has at least one process. `kill(-pgid, 0)` sends no signal,
+ * it only checks: ESRCH means no group, EPERM means there is one but foreign (also "alive").
  */
 export const isProcessGroupAlive = (pgid: number): boolean => {
   assertSignalablePid(pgid);

@@ -5,15 +5,15 @@ import { isSignalablePid } from './is-signalable-pid';
 import { signalGroupQuietly } from './signal-group-quietly';
 
 /**
- * Тело процесса-сторожа (`watchdog-main`). Из `input` (stdin, pipe раннера) приходят строки
- * `+ <pgid> <graceMs>` — группа запущена — и `- <pgid>` — группа снята. Конец `input` — раннера
- * больше нет: штатно (тогда групп в списке нет) или убитым SIGKILL, который не перехватить. Во
- * втором случае группы jest жили бы дальше — с воркерами, на машине, которую раннер обещал не
- * перегружать; сторож снимает каждую тем же порядком, что раннер: SIGTERM, через `graceMs` —
- * SIGKILL, — и выходит.
+ * The body of the watchdog process (`watchdog-main`). From `input` (stdin, the runner pipe) come the lines
+ * `+ <pgid> <graceMs>` (a group started) and `- <pgid>` (a group taken down). The end of `input` means the runner
+ * is gone: normally (then there are no groups in the list) or killed by SIGKILL, which cannot be caught. In
+ * the second case the jest groups would live on, with workers, on a machine the runner promised not to
+ * overload; the watchdog takes down each one in the same order as the runner: SIGTERM, after `graceMs`
+ * SIGKILL, and exits.
  *
- * pid проверяется тем же правилом, что везде (`isSignalablePid`): строка с 0, ±1 или не целым —
- * пропускается, а не превращается в `kill(-1)`. Обещание `done` — сторож закончил.
+ * The pid is checked by the same rule as everywhere (`isSignalablePid`): a line with 0, ±1 or a non-integer
+ * is skipped instead of turning into `kill(-1)`. The `done` promise: the watchdog finished.
  */
 export const runWatchdog = (input: Readable, pollMs = 100): Promise<void> =>
   new Promise((resolve) => {
@@ -48,8 +48,8 @@ export const runWatchdog = (input: Readable, pollMs = 100): Promise<void> =>
       for (const line of lines) {
         const [op, pidText, graceText] = line.trim().split(/\s+/);
         const pgid = Number(pidText);
-        // Группа — строго положительный pgid > 1: отрицательное число сделало бы из «группы»
-        // одиночный процесс с этим номером (kill(-(-n)) = kill(n)).
+        // A group is a strictly positive pgid > 1: a negative number would turn the "group"
+        // into a single process with this number (kill(-(-n)) = kill(n)).
         if (!isSignalablePid(pgid) || pgid <= 1) {
           continue;
         }

@@ -13,7 +13,7 @@ const load = (freeGb: number, load1: number | null): MachineLoad => ({
   cores: 10,
 });
 
-/** Норма машины на поддельных часах: время идёт только сном ожидания. */
+/** The machine normality on a fake clock: time passes only by the wait sleep. */
 const gate = (readings: MachineLoad[]): MachineGate & { slept: number[]; probes: () => number } => {
   let clock = 0;
   let index = 0;
@@ -35,52 +35,52 @@ const gate = (readings: MachineLoad[]): MachineGate & { slept: number[]; probes:
 };
 
 describe('describeOverload', () => {
-  it('в норме — пусто; на границе — ещё в норме', () => {
+  it('normal: empty; at the boundary: still normal', () => {
     expect(describeOverload(load(2, 15), gate([]))).toEqual([]);
   });
 
-  it('памяти мало и load average высок — обе причины, с числами', () => {
+  it('low memory and a high load average: both reasons, with numbers', () => {
     expect(describeOverload(load(1, 15.1), gate([]))).toEqual([
-      'свободной памяти 1024 МБ < 2048 МБ',
-      'load average 15.1 > 15.0 (10 ядер)',
+      'free memory 1024 MB < 2048 MB',
+      'load average 15.1 > 15.0 (10 cores)',
     ]);
   });
 
-  it('load average не измеряется (Windows) — не причина', () => {
+  it('the load average is not measured (Windows): not a reason', () => {
     expect(describeOverload(load(4, null), gate([]))).toEqual([]);
   });
 });
 
 describe('waitForMachine', () => {
-  it('машина в норме — ни одного сна', async () => {
+  it('the machine is normal: not a single sleep', async () => {
     const machine = gate([load(4, 1)]);
     expect(await waitForMachine(machine, () => undefined)).toBe(0);
     expect(machine.slept).toEqual([]);
   });
 
-  it('ждёт, пока норма не придёт; сообщает один раз', async () => {
+  it('waits until normality comes; reports once', async () => {
     const machine = gate([load(1, 1), load(1, 1), load(4, 1)]);
     const lines: string[] = [];
     expect(await waitForMachine(machine, (line) => lines.push(line))).toBe(4_000);
     expect(machine.slept).toEqual([2_000, 2_000]);
     expect(lines).toEqual([
-      '[группы jest] жду нормы машины перед группой: свободной памяти 1024 МБ < 2048 МБ',
+      '[jest groups] waiting for the machine to be normal before a group: free memory 1024 MB < 2048 MB',
     ]);
   });
 
-  it('норма не пришла за потолок — отказ раннера, последний сон укорочен до потолка', async () => {
+  it('normality did not come within the ceiling: a runner failure, the last sleep is shortened to the ceiling', async () => {
     const machine = gate([load(1, 30)]);
     const failure = waitForMachine({ ...machine, maxWaitMs: 5_000 }, () => undefined);
     await expect(failure).rejects.toThrow(JestGroupsError);
     await expect(
       waitForMachine({ ...gate([load(1, 30)]), maxWaitMs: 5_000 }, () => undefined),
     ).rejects.toThrow(
-      'машина не пришла в норму за 5 с (свободной памяти 1024 МБ < 2048 МБ; load average 30.0 > 15.0 (10 ядер))',
+      'the machine did not become normal within 5 s (free memory 1024 MB < 2048 MB; load average 30.0 > 15.0 (10 cores))',
     );
     expect(machine.slept).toEqual([2_000, 2_000, 1_000]);
   });
 
-  it('отмена прерывает ожидание сразу', async () => {
+  it('a cancellation interrupts the wait at once', async () => {
     const controller = new AbortController();
     const machine = gate([load(1, 1)]);
     const waiting = waitForMachine(
@@ -100,18 +100,18 @@ describe('waitForMachine', () => {
 });
 
 describe('readMemoryBudget', () => {
-  it('предел cgroup меньше памяти машины — он и есть память раннера', () => {
+  it('a cgroup limit smaller than the machine memory is the runner memory', () => {
     expect(readMemoryBudget(64 * GB, 4 * GB)).toEqual({ bytes: 4 * GB, source: 'cgroup' });
   });
 
   it.each([
-    ['предела нет (0)', 0],
-    ['cgroup «max» (огромное число)', 2 ** 64],
-    ['предел равен памяти машины', 16 * GB],
-    ['предел больше памяти машины', 32 * GB],
-    ['непонятное значение', Number.NaN],
-    ['отрицательное', -1],
-  ])('%s — физическая память машины', (_, constrained) => {
+    ['no limit (0)', 0],
+    ['cgroup "max" (a huge number)', 2 ** 64],
+    ['the limit equals the machine memory', 16 * GB],
+    ['the limit is larger than the machine memory', 32 * GB],
+    ['an unclear value', Number.NaN],
+    ['a negative one', -1],
+  ])('%s: the machine physical memory', (_, constrained) => {
     expect(readMemoryBudget(16 * GB, constrained)).toEqual({ bytes: 16 * GB, source: 'machine' });
   });
 });

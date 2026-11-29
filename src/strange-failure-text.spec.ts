@@ -9,15 +9,15 @@ import type { ProcessRunner } from './types/process-runner.type';
 import type { RunGroupsOptions } from './types/run-groups-options.type';
 
 /**
- * Отказ, у которого `String()` сам бросает (значение без прототипа, бросающий
- * `toString`): ветка, которая его разбирает, обязана дать понятный отказ, а не
- * подменить его TypeError «Cannot convert object to primitive value».
+ * A failure on which `String()` itself throws (a value without a prototype, a throwing
+ * `toString`): the branch that handles it must give a clear refusal instead of
+ * replacing it with a TypeError "Cannot convert object to primitive value".
  */
-describe('текст «странного» отказа не бросает', () => {
+describe('the text of a "strange" failure does not throw', () => {
   const strange = [
-    ['без прототипа', (): unknown => Object.create(null)],
+    ['without a prototype', (): unknown => Object.create(null)],
     [
-      'с бросающим toString',
+      'with a throwing toString',
       (): unknown => ({
         toString: (): string => {
           throw new Error('toString');
@@ -49,20 +49,23 @@ describe('текст «странного» отказа не бросает', (
     };
   };
 
-  it.each(strange)('runGroups: сигнал с причиной %s до выборки — отказ прерывания', async (_label, make) => {
-    const fake = new FakeToolRunner();
-    fake.counts = { [join(root, 'a.spec.ts')]: 1 };
-    const controller = new AbortController();
-    controller.abort(make());
-    await expect(runGroups(options(fake.run, controller.signal))).rejects.toMatchObject({
-      name: 'JestGroupsError',
-      message: 'прерван сигналом [object Object] во время выборки',
-      exitCode: 143,
-    });
-  });
+  it.each(strange)(
+    'runGroups: a signal with the reason %s before the selection: an interruption refusal',
+    async (_label, make) => {
+      const fake = new FakeToolRunner();
+      fake.counts = { [join(root, 'a.spec.ts')]: 1 };
+      const controller = new AbortController();
+      controller.abort(make());
+      await expect(runGroups(options(fake.run, controller.signal))).rejects.toMatchObject({
+        name: 'JestGroupsError',
+        message: 'interrupted by signal [object Object] during the selection',
+        exitCode: 143,
+      });
+    },
+  );
 
   it.each(strange)(
-    'runGroups: сигнал с причиной %s посреди группы — отказ прерывания',
+    'runGroups: a signal with the reason %s in the middle of a group: an interruption refusal',
     async (_label, make) => {
       const fake = new FakeToolRunner();
       fake.counts = { [join(root, 'a.spec.ts')]: 1 };
@@ -76,22 +79,22 @@ describe('текст «странного» отказа не бросает', (
       };
       await expect(runGroups(options(run, controller.signal))).rejects.toMatchObject({
         name: 'JestGroupsError',
-        message: 'прерван сигналом [object Object]: завершено групп 0 из 1, кэш сохранён',
+        message: 'interrupted by signal [object Object]: groups finished 0 of 1, the cache is saved',
         exitCode: 143,
       });
     },
   );
 
   it.each([
-    ['без прототипа', 'throw Object.create(null);', '[object Object]'],
-    ['с бросающим toString', "throw { toString() { throw new Error('toString'); } };", '[object Object]'],
+    ['without a prototype', 'throw Object.create(null);', '[object Object]'],
+    ['with a throwing toString', "throw { toString() { throw new Error('toString'); } };", '[object Object]'],
     [
-      'с бросающим геттером message',
+      'with a throwing message getter',
       "throw { get message() { throw new Error('getter'); } };",
       '[object Object]',
     ],
   ])(
-    'loadProjectTypescript: typescript проекта бросает значение %s — строка с причиной',
+    'loadProjectTypescript: the project typescript throws a value %s: a line with the reason',
     (_label, body, text) => {
       const dir = join(root, 'node_modules', 'typescript');
       mkdirSync(dir, { recursive: true });
@@ -99,7 +102,7 @@ describe('текст «странного» отказа не бросает', (
       writeFileSync(join(dir, 'index.js'), `${body}\n`);
       const result = loadProjectTypescript(root);
       expect(result.typescript).toBeNull();
-      expect(result.note?.startsWith(`TypeScript проекта не загрузился (${text}), `)).toBe(true);
+      expect(result.note?.startsWith(`the project TypeScript did not load (${text}), `)).toBe(true);
     },
   );
 });

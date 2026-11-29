@@ -1,12 +1,12 @@
 'use strict';
 /**
- * Замер цены группировки. Запуск: `pnpm build && node bench/capacity.cjs`.
+ * Measuring the cost of grouping. Run: `pnpm build && node bench/capacity.cjs`.
  *
- *  1. планирование без запуска: оценка числа тестов по AST и раскладка
- *     (`estimateTests`, `planGroups`) на 1 / 10 / 50 тыс. файлов;
- *  2. сквозной прогон в mkdtemp-проекте: 3 000 тривиальных тестов в 300
- *     файлах — сколько стоит запуск jest на каждую группу. Тесты идут группами
- *     по ≤300 и `--maxWorkers=2`, как требует сама библиотека.
+ *  1. planning without running: estimating the number of tests by AST and the layout
+ *     (`estimateTests`, `planGroups`) on 1 / 10 / 50 thousand files;
+ *  2. an end-to-end run in a mkdtemp project: 3,000 trivial tests in 300
+ *     files: what running jest per group costs. Tests run in groups
+ *     of ≤300 with `--maxWorkers=2`, as the library itself requires.
  */
 const { execFileSync } = require('node:child_process');
 const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
@@ -17,13 +17,13 @@ const ts = require('typescript');
 const { estimateTests, planGroups } = require('../dist/index.js');
 
 const spec = (index, tests) =>
-  `describe('модуль ${index}', () => {\n${Array.from(
+  `describe('module ${index}', () => {\n${Array.from(
     { length: tests },
-    (_, t) => `  it('случай ${t}', () => {\n    expect(${t} + 1).toBe(${t + 1});\n  });\n`,
+    (_, t) => `  it('case ${t}', () => {\n    expect(${t} + 1).toBe(${t + 1});\n  });\n`,
   ).join('')}});\n`;
 
 function planning() {
-  console.log('## 1. планирование (без запуска)');
+  console.log('## 1. planning (without running)');
   for (const files of [1_000, 10_000, 50_000]) {
     const texts = Array.from({ length: files }, (_, i) => spec(i, 1 + (i % 25)));
     let started = performance.now();
@@ -34,13 +34,13 @@ function planning() {
     const planMs = performance.now() - started;
     const total = entries.reduce((sum, entry) => sum + entry.tests, 0);
     console.log(
-      `файлов ${files} (тестов ${total}): оценка по AST ${(estimateMs / 1000).toFixed(2)} с, раскладка ${planMs.toFixed(0)} мс, групп ${groups.length}`,
+      `files ${files} (tests ${total}): AST estimate ${(estimateMs / 1000).toFixed(2)} s, layout ${planMs.toFixed(0)} ms, groups ${groups.length}`,
     );
   }
 }
 
 function endToEnd() {
-  console.log('## 2. сквозной прогон: 300 файлов × 10 тестов');
+  console.log('## 2. end-to-end run: 300 files × 10 tests');
   const root = mkdtempSync(join(tmpdir(), 'jest-groups-bench-'));
   try {
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'bench', private: true }));
@@ -59,19 +59,19 @@ function endToEnd() {
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       const seconds = (performance.now() - started) / 1000;
-      const groups = (output.match(/групп[аы]? \d+\/\d+|group \d+\/\d+/gi) ?? []).length;
+      const groups = (output.match(/\[group \d+, \d+\/\d+\]/g) ?? []).length;
       return { seconds, groups, output };
     };
-    // Первый прогон греет кэш числа тестов и кэш трансформа jest.
+    // The first run warms up the test count cache and the jest transform cache.
     run('warm', []);
     const all = run('all', []);
     const one = run('one', ['--testPathPatterns', 'src/m0\\.spec\\.js$']);
     console.log(
-      `3 000 тестов: ${all.seconds.toFixed(1)} с; один файл (одна группа): ${one.seconds.toFixed(1)} с — фиксированная цена группы`,
+      `3,000 tests: ${all.seconds.toFixed(1)} s; one file (one group): ${one.seconds.toFixed(1)} s: the fixed cost of a group`,
     );
-    console.log(all.output.split('\n').filter((line) => /групп|group/i.test(line)).slice(0, 3).join('\n'));
+    console.log(all.output.split('\n').filter((line) => /group/i.test(line)).slice(0, 3).join('\n'));
   } finally {
-    // Удаляется только каталог, созданный mkdtemp этим прогоном.
+    // Only the directory created by mkdtemp in this run is removed.
     if (root.startsWith(tmpdir() + sep) && root.includes('jest-groups-bench-')) {
       rmSync(root, { recursive: true, force: true });
     }

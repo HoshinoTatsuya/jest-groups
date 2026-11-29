@@ -4,17 +4,17 @@ import { splitByArgvBudget } from './split-by-argv-budget';
 describe('splitByArgvBudget', () => {
   const length = (file: string): number => file.length;
 
-  it('группа сверх потолка делится, каждая часть укладывается', () => {
-    // fixed 10 + по (длина + 1) на файл: 'aaaa' → 5. Потолок 21: два файла.
+  it('a group above the ceiling is split, each part fits', () => {
+    // fixed 10 + (length + 1) per file: 'aaaa' → 5. A ceiling of 21: two files.
     const parts = splitByArgvBudget([['aaaa', 'bbbb', 'cccc', 'dddd', 'eeee']], 21, 10, length);
     expect(parts).toEqual([['aaaa', 'bbbb'], ['cccc', 'dddd'], ['eeee']]);
   });
 
-  it('ровно на потолке — без деления', () => {
+  it('exactly at the ceiling: no split', () => {
     expect(splitByArgvBudget([['aaaa', 'bbbb']], 20, 10, length)).toEqual([['aaaa', 'bbbb']]);
   });
 
-  it('файл длиннее потолка — отдельным запуском, остальные не страдают', () => {
+  it('a file longer than the ceiling goes as a separate run, the others do not suffer', () => {
     expect(splitByArgvBudget([['a', 'x'.repeat(100), 'b']], 20, 10, length)).toEqual([
       ['a'],
       ['x'.repeat(100)],
@@ -22,13 +22,13 @@ describe('splitByArgvBudget', () => {
     ]);
   });
 
-  it('группы не смешиваются', () => {
+  it('groups are not mixed', () => {
     expect(splitByArgvBudget([['a'], ['b']], 1_000, 0, length)).toEqual([['a'], ['b']]);
   });
 });
 
 describe('mergeCoverage', () => {
-  it('файл из двух групп — счётчики складываются, остальные поля сохраняются', () => {
+  it('a file from two groups: the counters add up, the other fields are kept', () => {
     const shared = (s0: number, s1: number, b: number[]) => ({
       path: '/src/shared.ts',
       statementMap: { '0': {}, '1': {} },
@@ -50,7 +50,7 @@ describe('mergeCoverage', () => {
     });
   });
 
-  it('win32: разделители и буква диска одного файла сводятся к одному ключу, регистр пути — нет', () => {
+  it('win32: the separators and the drive letter of one file are reduced to one key, the path case is not', () => {
     const file = (path: string, hits: number) => ({
       path,
       statementMap: { '0': {} },
@@ -69,7 +69,7 @@ describe('mergeCoverage', () => {
     expect(merged['C:\\src\\a.ts']).toEqual(file('C:\\src\\a.ts', 3));
   });
 
-  it('вне win32 путь не трогается: `\\` в имени POSIX — обычный символ', () => {
+  it('outside win32 the path is not touched: a `\\` in a POSIX name is an ordinary character', () => {
     const merged = mergeCoverage(
       [
         { '/src/a\\b.ts': { path: '/src/a\\b.ts', s: { '0': 1 } } },

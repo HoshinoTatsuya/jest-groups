@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Набор vitest — последовательными группами, тем же планом, что у jest-groups.
+ * A vitest suite in sequential groups, by the same plan as jest-groups.
  *
- *   vitest-groups --out <отчёт.json> [...] -- <команда vitest без подкоманды>
+ *   vitest-groups --out <report.json> [...] -- <vitest command without a subcommand>
  *
- * Раннер дописывает `list --filesOnly --json` для выборки и `run <файлы>` для
- * группы: подкоманду (`run`, `watch`) в команду не писать.
+ * The runner appends `list --filesOnly --json` for the selection and `run <files>` for
+ * a group: do not put a subcommand (`run`, `watch`) into the command.
  */
 import { runCli } from '../cli/run-cli';
 

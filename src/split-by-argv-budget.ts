@@ -1,8 +1,8 @@
 /**
- * Делит группы так, чтобы аргументы одного запуска (`argLength(файл)` байт на
- * файл плюс `fixed` на общую часть команды) не превышали `budget`. Файл,
- * который не влезает и один, идёт отдельным запуском: короче путь не станет,
- * и отказ ОС тогда — честный ответ про этот файл.
+ * Splits groups so that the arguments of one run (`argLength(file)` bytes per
+ * file plus `fixed` for the common part of the command) do not exceed `budget`. A file
+ * that does not fit even alone goes as a separate run: the path will not get shorter,
+ * and an OS refusal is then an honest answer about this file.
  */
 export const splitByArgvBudget = (
   groups: readonly (readonly string[])[],

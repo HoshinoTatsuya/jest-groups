@@ -1,6 +1,6 @@
 /**
- * Результат загрузки модуля проекта: нет самого модуля; модуль есть, но не
- * загрузился (битая установка, нет его зависимости); загружен.
+ * The result of loading a project module: the module itself is absent; the module exists but did not
+ * load (a broken installation, its dependency is missing); loaded.
  */
 export type LoadedModule =
   | { readonly kind: 'missing' }

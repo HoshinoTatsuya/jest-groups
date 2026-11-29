@@ -1,6 +1,6 @@
 import type { CacheEntry } from '../types/cache-entry.type';
 
-/** Запись кэша той формы, которую пишет раннер; иное — «истории нет», а не отказ. */
+/** A cache entry of the shape the runner writes; anything else means "no history", not a failure. */
 export const isCacheEntry = (value: unknown): value is CacheEntry => {
   if (typeof value !== 'object' || value === null) {
     return false;

@@ -27,15 +27,15 @@ const COUNTERS: readonly CounterKey[] = [
 ];
 
 /**
- * Слияние отчётов групп в форму одного `jest --json`: его читают проверки
- * после прогона (assert-no-skipped). Пустой список — отказ вызывающего, а не
- * «успешный пустой отчёт»: `[].every()` вернул бы success=true. Итог снимков
- * и открытые дескрипторы — со ВСЕХ групп (прежде — первой).
+ * Merging the group reports into the shape of one `jest --json`: it is read by the checks
+ * after the run (assert-no-skipped). An empty list is a caller failure, not
+ * "a successful empty report": `[].every()` would return success=true. The snapshot summary
+ * and the open handles come from ALL groups (previously from the first).
  */
 export const mergeReports = (reports: readonly JestReport[]): JestReport => {
   const [first] = reports;
   if (first === undefined) {
-    throw new Error('mergeReports: нет ни одного отчёта группы');
+    throw new Error('mergeReports: there is not a single group report');
   }
   const counters = Object.fromEntries(
     COUNTERS.map((key) => [key, reports.reduce((total, report) => total + (report[key] ?? 0), 0)]),

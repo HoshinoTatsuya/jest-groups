@@ -42,8 +42,8 @@ pnpm add -D @hoshinotatsuya/jest-groups
 выполнен, группа превысила потолок или в слитом отчёте есть пропущенные тесты:
 
 ```text
-[группы jest] файлов 48, тестов по плану 864, групп 4 (до 300 тестов, по плану до 285, воркеров 2, последовательно)
-[группа 1, 1/4] файлов 4, тестов 285 (план 285) — ок за 1 с, память до 156 МБ
+[jest groups] files 48, planned tests 864, groups 4 (up to 300 tests, planned up to 285, workers 2, sequential)
+[group 1, 1/4] files 4, tests 285 (plan 285): ok in 1 s, memory up to 156 MB
 ```
 
 Выборку задавайте ключами jest после `--` (`--testPathPatterns`, `--config`, `--selectProjects`);
@@ -369,7 +369,7 @@ process.exitCode = exitCode; // 0 — green and complete, 1 — failed/skipped/e
   а не на настоящем Windows.
 - Для pytest не поддержаны `--changed-since`, слияние покрытия и `--collect-tests`; `--collect-tests`
   — только jest; `jest-groups-merge` сливает покрытие только шардов jest.
-- **Строки журнала и тексты отказов — на русском.**
+- **Строки журнала и тексты отказов — на английском.**
 
 ## Поведение при отказе
 

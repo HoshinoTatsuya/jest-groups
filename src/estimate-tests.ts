@@ -2,13 +2,13 @@ import { assessTests } from './assess-tests';
 import type { TypescriptApi } from './types/typescript-api.type';
 
 /**
- * Оценка числа тестов файла по тексту; не меньше 1 — файл стоит запуска.
- * Доказана ли она текстом — `assessTests`.
+ * An estimate of the number of tests of a file by its text; no less than 1: the file is worth running.
+ * Whether the text proves it is `assessTests`.
  *
- * Точное число известно только после выполнения, поэтому оценка нужна для
- * файла без истории в кэше и для калибровки изменённого. Без TypeScript (его
- * нет в проекте) — подсчёт вызовов регуляркой: грубее, но лучше, чем «один
- * тест на файл».
+ * The exact number is known only after execution, so the estimate is needed for
+ * a file without history in the cache and for calibrating a changed one. Without TypeScript (the project
+ * does not have it), calls are counted by a regex: rougher, but better than "one
+ * test per file".
  */
 export const estimateTests = (typescript: TypescriptApi | null, path: string, text: string): number =>
   assessTests(typescript, path, text).tests;

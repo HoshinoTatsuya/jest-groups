@@ -49,18 +49,18 @@ import type { TestEntry } from './types/test-entry.type';
 import { valueText } from './value-text';
 
 /**
- * Прогон выборки последовательными группами. Бросает JestGroupsError на любой
- * исход, который нельзя засчитать: пустая выборка, упавшая группа, файл без
- * результата, файл, выполненный дважды или не в своей группе, порог покрытия,
- * снятие группы по времени или памяти, машина не пришла в норму.
+ * Running a selection in sequential groups. Throws JestGroupsError on any
+ * outcome that cannot be counted: an empty selection, a failed group, a file without
+ * a result, a file executed twice or not in its group, a coverage threshold,
+ * a group taken down by time or memory, the machine did not become normal.
  */
 export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   const tool = TOOLS[options.tool ?? 'jest'];
-  const label = `[группы ${tool.name}]`;
+  const label = `[${tool.name} groups]`;
   const { command, run, log } = options;
   const [executable, ...baseArgs] = command;
   if (executable === undefined) {
-    throw new JestGroupsError(`не задана команда ${tool.name} после \`--\``);
+    throw new JestGroupsError(`no ${tool.name} command after \`--\``);
   }
   const root = realpathSync(options.cwd);
   const cacheDir = join(root, ...CACHE_DIR_SEGMENTS);
@@ -69,65 +69,67 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   const owned = findOwnedFlags(baseArgs, tool.owned);
   if (owned.length > 0) {
     throw new JestGroupsError(
-      `в команде выборки флаги, которые раннер задаёт каждой группе сам: ${owned.join(' ')} — уберите их ` +
-        `(число воркеров — переменная ${ENV_NAMES.WORKERS}, не больше 2)`,
+      `the selection command has flags the runner sets for every group itself: ${owned.join(' ')}; remove them ` +
+        `(the number of workers is the variable ${ENV_NAMES.WORKERS}, no more than 2)`,
     );
   }
   const coverageMerge = tool.coverageMerge;
   if (options.mergeCoverageTo !== undefined && coverageMerge === null) {
     throw new JestGroupsError(
-      `--merge-coverage для ${tool.name} не поддержан: слияние покрытия — только jest и vitest`,
+      `--merge-coverage is not supported for ${tool.name}: coverage merging is jest and vitest only`,
     );
   }
-  // Каждая группа — свой процесс, и с общим coverageDirectory следующая
-  // затирала покрытие предыдущей: отчёт показывал последнюю группу без единой
-  // ошибки. Покрытие — только через слияние раннером.
+  // Every group is its own process, and with a shared coverageDirectory the next one
+  // overwrote the coverage of the previous one: the report showed the last group without a single
+  // error. Coverage goes only through merging by the runner.
   if (options.mergeCoverageTo === undefined && baseArgs.some((arg) => tool.coverageFlag.test(arg))) {
     throw new JestGroupsError(
-      'покрытие в команде выборки без слияния: каждая группа затёрла бы отчёт предыдущей — ' +
-        'уберите флаг из команды и задайте --merge-coverage <coverage-final.json>',
+      'coverage in the selection command without merging: every group would overwrite the report of the previous one; ' +
+        'remove the flag from the command and set --merge-coverage <coverage-final.json>',
     );
   }
   const resume = options.resume;
   if (options.collectTests === true && tool.name !== 'jest') {
     throw new JestGroupsError(
-      `--collect-tests для ${tool.name} не поддержан: подсчёт без выполнения — jest 30.4+`,
+      `--collect-tests is not supported for ${tool.name}: counting without running is jest 30.4+`,
     );
   }
   if (options.changedSince !== undefined && !tool.supportsChangedSince) {
     throw new JestGroupsError(
-      `--changed-since для ${tool.name} не поддержан: сам инструмент «только изменённое» не умеет`,
+      `--changed-since is not supported for ${tool.name}: the tool itself cannot do "changed only"`,
     );
   }
-  // Переменная, которую инструмент сам дописывает к аргументам (PYTEST_ADDOPTS),
-  // — та же команда: флаг раннера в ней спорил бы с флагами группы так же.
+  // A variable the tool itself appends to the arguments (PYTEST_ADDOPTS)
+  // is the same command: a runner flag in it would clash with the group flags the same way.
   const fromEnv =
     tool.argsEnv === undefined ? [] : (process.env[tool.argsEnv] ?? '').split(/\s+/).filter(Boolean);
   const ownedInEnv = findOwnedFlags(fromEnv, tool.owned);
   if (ownedInEnv.length > 0) {
     throw new JestGroupsError(
-      `в ${tool.argsEnv} флаги, которые раннер задаёт каждой группе сам: ${ownedInEnv.join(' ')} — уберите их`,
+      `${tool.argsEnv} has flags the runner sets for every group itself: ${ownedInEnv.join(' ')}; remove them`,
     );
   }
   if (resume !== undefined && (options.changedSince !== undefined || options.shard !== undefined)) {
     throw new JestGroupsError(
-      'возобновление (--from-group, --failed-only) не совмещается с --changed-since и --shard',
+      'resuming (--from-group, --failed-only) cannot be combined with --changed-since and --shard',
     );
   }
   if (options.shard !== undefined) {
     const { index, count } = options.shard;
     if (!Number.isInteger(index) || !Number.isInteger(count) || index < 1 || count < 1 || index > count) {
-      throw new JestGroupsError(`--shard ${index}/${count}: нужен номер от 1 до числа шардов`);
+      throw new JestGroupsError(
+        `--shard ${index}/${count}: a number from 1 to the number of shards is required`,
+      );
     }
   }
   const outputs = [options.out, options.mergeCoverageTo, options.junitTo].filter(
     (path): path is string => path !== undefined,
   );
   if (!options.dryRun) {
-    // Отчёт, покрытие и JUnit прошлого прогона — до любой работы: прогон,
-    // оборванный раньше записи (сигнал, пустая выборка, упавшая группа без
-    // отчёта), иначе оставлял бы на диске зелёный отчёт прошлого, и проверка
-    // пропусков прочла бы его как свой.
+    // The report, coverage and JUnit of the previous run go before any work: a run
+    // cut off before the write (a signal, an empty selection, a failed group without
+    // a report) would otherwise leave the green report of the previous one on disk, and the skip
+    // check would read it as its own.
     for (const path of outputs) {
       rmSync(resolve(path), { force: true });
     }
@@ -140,7 +142,7 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   };
   const interruptedError = (stage: string): JestGroupsError =>
     new JestGroupsError(
-      `прерван сигналом ${valueText(options.signal?.reason)} ${stage}`,
+      `interrupted by signal ${valueText(options.signal?.reason)} ${stage}`,
       signalExitCode(options.signal?.reason),
     );
 
@@ -151,32 +153,36 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     { ...processBase, ...(limits.timeoutMs === undefined ? {} : { timeoutMs: limits.timeoutMs }) },
   );
   if (options.signal?.aborted) {
-    // Сигнал пришёл во время выборки: это прерывание, а не «выборка не получена».
-    throw interruptedError('во время выборки');
+    // The signal came during the selection: this is an interruption, not "the selection was not obtained".
+    throw interruptedError('during the selection');
   }
   if (listed.outcome === PROCESS_OUTCOME.timeout) {
-    throw new JestGroupsError(`выборка «${command.join(' ')}» не уложилась в потолок времени — снята`);
+    throw new JestGroupsError(
+      `the selection "${command.join(' ')}" did not fit in the time ceiling: taken down`,
+    );
   }
   if (listed.status === null || !tool.listOkStatuses.includes(listed.status)) {
-    throw new JestGroupsError(`выборка не получена: «${command.join(' ')}» вышла с кодом ${listed.status}`);
+    throw new JestGroupsError(
+      `the selection was not obtained: "${command.join(' ')}" exited with code ${listed.status}`,
+    );
   }
   const paths = tool.parseList(listed.stdout);
   if (paths === null) {
-    throw new JestGroupsError(`в выводе выборки «${command.join(' ')}» нет списка файлов`);
+    throw new JestGroupsError(`the output of the selection "${command.join(' ')}" has no list of files`);
   }
-  // Файл в нескольких проектах vitest приходит по записи на проект: число
-  // копий — сколько раз он вправе выполниться в своей группе.
+  // A file in several vitest projects comes as one entry per project: the number of
+  // copies is how many times it may run in its group.
   const copies = new Map<string, number>();
   for (const path of paths) {
     const file = relative(root, realPath(resolve(root, path)));
     copies.set(file, (copies.get(file) ?? 0) + 1);
   }
   const files = [...copies.keys()].sort();
-  // Путь спеки в самой команде jest берёт ВМЕСТЕ с путями группы и гонит
-  // файл дважды, двумя воркерами разом. Отказ после прогона («выполнены
-  // дважды») запаздывает: двойная нагрузка уже случилась. Здесь — до первой
-  // группы. Сверяется с выборкой: значение флага (`--config x.js`) и каталог
-  // спекой выборки не являются и не мешают.
+  // jest takes a spec path in the command itself TOGETHER with the group paths and runs
+  // the file twice, with two workers at once. A refusal after the run ("executed
+  // twice") comes too late: the double load has already happened. Here it is before the first
+  // group. Checked against the selection: a flag value (`--config x.js`) and a directory
+  // are not specs of the selection and do not interfere.
   if (tool.name === 'jest') {
     const listed = new Set(files);
     const inCommand = [
@@ -189,12 +195,12 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     ].sort();
     if (inCommand.length > 0) {
       throw new JestGroupsError(
-        `пути спек в команде jest: ${inCommand.join(', ')} — jest выполнил бы их дважды ` +
-          '(вместе с путями группы). Выборку задавайте --testPathPatterns',
+        `spec paths in the jest command: ${inCommand.join(', ')}; jest would run them twice ` +
+          '(together with the group paths). Set the selection with --testPathPatterns',
       );
     }
   }
-  /** Раскладка шардов — для пометки отчёта (`jest-groups-merge` сверяет по ней полноту). */
+  /** The shard layout, for marking the report (`jest-groups-merge` checks completeness by it). */
   let shardPlan: { readonly fingerprint: string; readonly files: readonly string[] } | undefined;
   const meta = (groups: number, partial?: string): ReportMeta => ({
     tool: tool.name,
@@ -203,9 +209,9 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     ...(options.shard === undefined ? {} : { shard: `${options.shard.index}/${options.shard.count}` }),
     ...(shardPlan === undefined ? {} : { plan: shardPlan.fingerprint, files: shardPlan.files }),
   });
-  // Всё, из-за чего отчёт покрывает не всю выборку команды. Шард — тоже часть:
-  // без пометки jest-assert-no-skipped принял бы отчёт одной машины CI за
-  // проверку всего набора. Шард 1/1 — весь набор, он не частичный.
+  // Everything due to which the report does not cover the whole command selection. A shard is a part too:
+  // without the mark jest-assert-no-skipped would accept the report of one CI machine as
+  // a check of the whole suite. Shard 1/1 is the whole suite, it is not partial.
   const partialParts = [
     ...(options.changedSince === undefined ? [] : [`changed-since ${options.changedSince}`]),
     ...(resume === undefined
@@ -216,9 +222,9 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       : [`shard ${options.shard.index}/${options.shard.count}`]),
   ];
   const partialReason = partialParts.length === 0 ? undefined : partialParts.join(', ');
-  /** Пустой частичный прогон («изменённых спек нет») — отчёт без тестов с пометкой, код 0. */
+  /** An empty partial run ("no changed specs"): a report without tests, with a mark, code 0. */
   const writeEmpty = (why: string): void => {
-    log(`${label} ${why} — гнать нечего`);
+    log(`${label} ${why}: nothing to run`);
     if (!options.dryRun) {
       writeAtomically(
         resolve(options.out),
@@ -232,14 +238,14 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       );
     }
   };
-  // «Пропусков нет» неотличимо от «тестов не найдено», поэтому пустая выборка —
-  // отказ (как и без раннера: --passWithNoTests не используется). Исключение —
-  // явное «только изменённое»: там пусто значит «ничего не менялось».
+  // "No skipped tests" is indistinguishable from "no tests found", so an empty selection is
+  // a failure (as without the runner: --passWithNoTests is not used). The exception is
+  // an explicit "changed only": there empty means "nothing changed".
   if (files.length === 0) {
     if (options.changedSince !== undefined) {
       if (options.shard !== undefined) {
-        // Пустая выборка — раскладка из пустых шардов, одинаковая на каждой машине: без неё
-        // jest-groups-merge отказывал бы пустым шардам «отчёт версии до 0.9.0».
+        // An empty selection is a layout of empty shards, the same on every machine: without it
+        // jest-groups-merge would refuse empty shards as "a report of a version before 0.9.0".
         shardPlan = {
           fingerprint: createHash('sha256')
             .update(JSON.stringify(Array.from({ length: options.shard.count }, () => [])))
@@ -248,20 +254,20 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
           files: [],
         };
       }
-      writeEmpty(`изменённых с ${options.changedSince} спек нет`);
+      writeEmpty(`no specs changed since ${options.changedSince}`);
       return;
     }
-    throw new JestGroupsError(`выборка «${command.join(' ')}» пуста: тестов не найдено`);
+    throw new JestGroupsError(`the selection "${command.join(' ')}" is empty: no tests found`);
   }
 
-  // Инструмент, перечисляющий тесты (pytest), даёт ТОЧНОЕ число: оценка и кэш не нужны.
+  // A tool that lists tests (pytest) gives the EXACT number: the estimate and the cache are not needed.
   const exact = tool.listsTests ? new Map(copies) : null;
   if (exact !== null) {
     for (const file of files) {
       copies.set(file, 1);
     }
   }
-  // Оценка текста без запаса (на все копии файла) — по разу на файл.
+  // The text estimate without a margin (for all copies of the file), once per file.
   const assessments = new Map<string, TestAssessment>();
   const estimator: Estimator = options.typescript === null ? 'regex' : 'ast';
   const assessOf = (file: string): TestAssessment => {
@@ -286,11 +292,11 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       )
       .digest('hex')
       .slice(0, 12);
-    log(`${label} шард ${index}/${count}: файлов ${selected.length} из ${files.length}, план ${fingerprint}`);
+    log(`${label} shard ${index}/${count}: files ${selected.length} of ${files.length}, plan ${fingerprint}`);
     shardPlan = { fingerprint, files: [...selected] };
     if (selected.length === 0) {
       throw new JestGroupsError(
-        `шард ${index}/${count} пуст: файлов спек (${files.length}) меньше, чем шардов — уменьшите число машин`,
+        `shard ${index}/${count} is empty: there are fewer spec files (${files.length}) than shards; reduce the number of machines`,
       );
     }
   }
@@ -311,17 +317,17 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   const knownTests = known.reduce((total, item) => total + item.tests, 0);
   const msPerTest = knownTests > 0 ? known.reduce((total, item) => total + item.ms, 0) / knownTests : 0;
   const cap = planCap(options.maxTests);
-  // Файлы без истории, чьё число текст не доказывает, считает сам jest (`--collectTests`):
-  // иначе каждый идёт полной группой — лишний старт jest на файл и, если текст обманул,
-  // превышение потолка на первом прогоне. Подсчёт — оптимизация плана, а не контроль: не
-  // посчитал (jest до 30.4, файл не загрузился) — прежний план, и это названо в журнале.
+  // Files without history whose number the text does not prove are counted by jest itself (`--collectTests`):
+  // otherwise each one goes as a full group: an extra jest start per file and, if the text lied,
+  // exceeding the ceiling on the first run. Counting is a plan optimization, not a control: if it did not
+  // count (jest before 30.4, a file did not load), the old plan, and the log says so.
   const collected = new Map<string, number>();
   if (options.collectTests === true && options.dryRun) {
-    log(`${label} пробный прогон файлы не загружает: подсчёт без выполнения (--collect-tests) пропущен`);
+    log(`${label} a dry run does not load files: counting without running (--collect-tests) is skipped`);
   } else if (options.collectTests === true) {
     const unproven = selected.filter((file) => cacheFiles[file] === undefined && !assessOf(file).certain);
-    // Подсчёт не собирает покрытие: флаги покрытия команды и конфига (collectCoverage) иначе
-    // писали бы покрытие подсчёта (тела тестов не выполнены) в каталог покрытия проекта.
+    // Counting does not collect coverage: the coverage flags of the command and the config (collectCoverage) would otherwise
+    // write the coverage of the counting (the test bodies are not executed) into the project coverage directory.
     const collectArgs = (out: string): string[] => [
       ...withoutFlag(baseArgs, 'coverageThreshold').filter((arg) => !tool.coverageFlag.test(arg)),
       '--collectTests',
@@ -342,8 +348,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     const fixed = [executable, ...collectArgs(join(scratch ?? tmpdir(), 'collect-000000.json'))]
       .map(argvBytes)
       .reduce((total, length) => total + length, 0);
-    // Пачки — не больше COLLECT_BATCH_FILES файлов и не длиннее бюджета командной строки (тот же,
-    // что у групп: на Windows сотня путей длиннее предела cmd.exe).
+    // Batches of no more than COLLECT_BATCH_FILES files and no longer than the command line budget (the same
+    // as for groups: on Windows a hundred paths are longer than the cmd.exe limit).
     const batches = splitByArgvBudget(
       Array.from({ length: Math.ceil(unproven.length / GROUP_DEFAULTS.COLLECT_BATCH_FILES) }, (_, index) =>
         unproven.slice(
@@ -375,17 +381,17 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
           },
         );
         if (options.signal?.aborted) {
-          throw interruptedError('во время подсчёта тестов');
+          throw interruptedError('during test counting');
         }
         const read = readJsonFile<JestReport>(out);
         if (read.kind !== JSON_FILE_READ.ok) {
           const why =
             counted.outcome === PROCESS_OUTCOME.timeout
-              ? `снят по потолку времени (${ENV_NAMES.TIMEOUT})`
+              ? `taken down by the time ceiling (${ENV_NAMES.TIMEOUT})`
               : counted.outcome === PROCESS_OUTCOME.memory
-                ? `снят по потолку памяти (${ENV_NAMES.MAX_RSS})`
-                : `jest не записал отчёт подсчёта (код ${counted.status}; --collectTests — с jest 30.4)`;
-          log(`${label} подсчёт без выполнения не удался: ${why} — оставшиеся файлы идут прежним планом`);
+                ? `taken down by the memory ceiling (${ENV_NAMES.MAX_RSS})`
+                : `jest did not write the counting report (code ${counted.status}; --collectTests needs jest 30.4)`;
+          log(`${label} counting without running failed: ${why}; the remaining files go by the old plan`);
           break;
         }
         for (const suite of read.value.testResults ?? []) {
@@ -403,12 +409,12 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     }
     if (unproven.length > 0) {
       log(
-        `${label} без выполнения сосчитаны тесты файлов: ${collected.size} из ${unproven.length} без доказанного числа`,
+        `${label} tests counted without running for files: ${collected.size} of ${unproven.length} without a proven number`,
       );
     }
   }
-  // Оценка того же содержимого, что даст факт этого прогона, — ляжет в кэш
-  // рядом с фактом и откалибрует план, когда файл изменится.
+  // The estimate of the same content that the fact of this run will give goes into the cache
+  // next to the fact and calibrates the plan when the file changes.
   const baselines = new Map<string, number>();
   const entries: TestEntry[] = selected.map((file) => {
     const entry = cacheFiles[file];
@@ -418,15 +424,15 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       collected.get(file) ??
       plannedTests(entry, stamp, () => assessOf(file), cap, estimator);
     if (exact === null) {
-      // Оценка того же содержимого тем же оценщиком; другим — заново.
+      // An estimate of the same content by the same estimator; by another one, anew.
       const sameEstimator = entry?.estimator === undefined || entry.estimator === estimator;
       baselines.set(
         file,
         (isFresh(entry, stamp) && sameEstimator ? entry?.estimate : undefined) ?? assessOf(file).tests,
       );
     }
-    // Время выросшего файла растёт вместе с числом его тестов: иначе второй
-    // потолок плана (по времени) считал бы его по прошлому, меньшему набору.
+    // The time of a grown file grows together with the number of its tests: otherwise the second
+    // plan ceiling (by time) would count it by the previous, smaller suite.
     const durationMs =
       entry?.durationMs === undefined
         ? Math.round(msPerTest * tests)
@@ -453,19 +459,23 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   const state = resume === undefined ? null : readRunState(cacheDir, key);
   if (resume !== undefined) {
     if (state === null) {
-      throw new JestGroupsError('возобновлять нечего: состояния прошлого полного прогона этой команды нет');
+      throw new JestGroupsError(
+        'nothing to resume: there is no state of a previous full run of this command',
+      );
     }
     const current = new Set(files);
     const stale = state.groups.flat().filter((file) => !current.has(file));
     if (stale.length > 0) {
       throw new JestGroupsError(
-        `план прошлого прогона устарел — файлов нет в выборке: ${stale.join(', ')}; нужен полный прогон`,
+        `the plan of the previous run is stale: files are not in the selection: ${stale.join(', ')}; a full run is required`,
       );
     }
     groups = state.groups;
     if (resume.fromGroup !== undefined) {
       if (!Number.isInteger(resume.fromGroup) || resume.fromGroup < 1 || resume.fromGroup > groups.length) {
-        throw new JestGroupsError(`--from-group ${resume.fromGroup}: в прошлом плане групп ${groups.length}`);
+        throw new JestGroupsError(
+          `--from-group ${resume.fromGroup}: the previous plan has ${groups.length} groups`,
+        );
       }
       runIndices = groups.map((_, index) => index).filter((index) => index >= (resume.fromGroup ?? 1) - 1);
     } else {
@@ -473,8 +483,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
         .map((_, index) => index)
         .filter((index) => state.statuses[index] !== GROUP_STATUS.passed);
     }
-    // План прошлого прогона — по прошлым числам. Файл, выросший с тех пор,
-    // вывел бы его группу за потолок факта: такой план не возобновляется.
+    // The plan of the previous run is by the previous numbers. A file that grew since then
+    // would push its group over the fact ceiling: such a plan is not resumed.
     const over = runIndices.filter((index) => sumTests(groups[index] ?? [], planned) > options.maxTests);
     if (over.length > 0) {
       const detail = over
@@ -482,15 +492,17 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
           const group = groups[index] ?? [];
           const files = group.map((file) => `${file} ${planned.get(file) ?? 0}`).join(', ');
           return (
-            `группа ${index + 1} прошлого плана вышла бы за потолок ${options.maxTests}: ` +
-            `по нынешнему плану ${sumTests(group, planned)} тестов (${files})`
+            `group ${index + 1} of the previous plan would exceed the ceiling ${options.maxTests}: ` +
+            `by the current plan ${sumTests(group, planned)} tests (${files})`
           );
         })
         .join('; ');
-      throw new JestGroupsError(`${detail} — файлы изменились с прошлого прогона, нужен полный прогон`);
+      throw new JestGroupsError(
+        `${detail}; the files changed since the previous run, a full run is required`,
+      );
     }
   } else {
-    // Единицы плана: файлы, которые фильтр путей инструмента захватывает вместе.
+    // Plan units: files that the tool path filter captures together.
     const units = tool.units(selected);
     const unitOf = new Map(units.map((unit) => [unit[0] ?? '', unit]));
     const unitEntries = units.map((unit) => ({
@@ -502,7 +514,7 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       group.flatMap((head) => unitOf.get(head) ?? [head]).sort(),
     );
     const byteLength = (arg: string): number => Buffer.byteLength(arg) + 1;
-    // Длина общей части — с самым длинным номером группы, какой может выйти.
+    // The length of the common part, with the longest group number that can come out.
     const fixed = [executable, ...groupArgs(entries.length, join(work, `group-${entries.length}.json`), [])]
       .map(byteLength)
       .reduce((total, length) => total + length, 0);
@@ -518,28 +530,30 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   if (options.dryRun) {
     for (const index of runIndices) {
       const group = groups[index] ?? [];
-      log(`группа ${index + 1}: файлов ${group.length}, тестов по плану ${sumTests(group, planned)}`);
+      log(`group ${index + 1}: files ${group.length}, planned tests ${sumTests(group, planned)}`);
     }
   }
   const runFiles = runIndices.flatMap((index) => [...(groups[index] ?? [])]).sort();
   log(
-    `${label} файлов ${runFiles.length}, тестов по плану ${sumTests(runFiles, planned)}, ` +
-      `групп ${runIndices.length}${resume === undefined ? '' : ` из ${groups.length} (возобновление)`} ` +
-      `(до ${options.maxTests} тестов, по плану до ${cap}, воркеров ${options.workers}, последовательно)`,
+    `${label} files ${runFiles.length}, planned tests ${sumTests(runFiles, planned)}, ` +
+      `groups ${runIndices.length}${resume === undefined ? '' : ` of ${groups.length} (resuming)`} ` +
+      `(up to ${options.maxTests} tests, planned up to ${cap}, workers ${options.workers}, sequential)`,
   );
   if (options.dryRun) {
     return;
   }
   if (runIndices.length === 0) {
     rmSync(work, { recursive: true, force: true });
-    writeEmpty('все группы прошлого прогона прошли');
+    writeEmpty('all groups of the previous run passed');
     return;
   }
   if (limits.maxRssBytes !== undefined && osPlatform() === 'win32') {
-    log(`${label} потолок памяти группы на Windows не действует: групп процессов POSIX там нет`);
+    log(
+      `${label} the group memory ceiling does not apply on Windows: there are no POSIX process groups there`,
+    );
   }
 
-  /** Порог покрытия проекта — из `--showConfig` (конфиг и флаги команды); его снимают в группах. */
+  /** The project coverage threshold, from `--showConfig` (the config and the command flags); it is removed in the groups. */
   let threshold: Record<string, Record<string, number>> | null = null;
   let projects: number | null = null;
   let jestVersion: string | null = null;
@@ -551,8 +565,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     const shown = await showConfig();
     if (shown === null) {
       throw new JestGroupsError(
-        `порог покрытия не прочитан: «${command.join(' ')} --showConfig» не дал конфига — без него ` +
-          'порог пришлось бы сверять в каждой группе по части покрытия',
+        `the coverage threshold could not be read: "${command.join(' ')} --showConfig" gave no config; without it ` +
+          'the threshold would have to be checked in every group against part of the coverage',
       );
     }
     threshold = shown.coverageThreshold;
@@ -562,8 +576,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
 
   const statuses: GroupStatus[] =
     state === null ? groups.map(() => GROUP_STATUS.notRun) : [...state.statuses];
-  // Состояние пишет только полный прогон (и возобновление — свои группы):
-  // план частичного прогона не годится для «продолжить с группы N».
+  // The state is written only by a full run (and a resume, for its own groups):
+  // the plan of a partial run is not fit for "continue from group N".
   const keepsState = state !== null || (options.changedSince === undefined && options.shard === undefined);
   const saveState = (): void => {
     if (keepsState) {
@@ -578,7 +592,7 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   const outside = new Set<string>();
   const oversized: string[] = [];
   const coverages: Record<string, FileCoverage>[] = [];
-  /** Покрытие, слитое самим инструментом (`coverageMerge.by === 'tool'`), и итог его порога. */
+  /** The coverage merged by the tool itself (`coverageMerge.by === 'tool'`) and the result of its threshold. */
   let toolCoverage: Record<string, FileCoverage> | undefined;
   let toolThresholdFailed = false;
   let failedGroup = 0;
@@ -618,53 +632,55 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
               ),
               onStall: (elapsed: number) =>
                 log(
-                  `${label} группа ${number} идёт ${Math.round(elapsed / 1000)} с при ожидаемых ` +
-                    `${Math.round(expectedMs / 1000)} с — похоже на зависший тест (потолок — ${ENV_NAMES.TIMEOUT})`,
+                  `${label} group ${number} has been running for ${Math.round(elapsed / 1000)} s with an expected ` +
+                    `${Math.round(expectedMs / 1000)} s: looks like a hanging test (the ceiling is ${ENV_NAMES.TIMEOUT})`,
                 ),
             }
           : {}),
       });
       if (options.signal?.aborted) {
-        // Группа прервана на середине: её отчёт (если jest успел) неполон, и
-        // засчитывать его нельзя; факты завершённых групп уже в кэше.
+        // The group was interrupted in the middle: its report (if jest managed) is incomplete, and
+        // it cannot be counted; the facts of the finished groups are already in the cache.
         interrupted = options.signal.reason;
         statuses[index] = GROUP_STATUS.interrupted;
         break;
       }
       if (result.outcome === PROCESS_OUTCOME.timeout) {
         fatal =
-          `группа ${number}: снята по потолку времени ${Math.round((limits.timeoutMs ?? 0) / 1000)} с ` +
-          `(${ENV_NAMES.TIMEOUT}) — зависший тест или незакрытый дескриптор`;
+          `group ${number}: taken down by the time ceiling ${Math.round((limits.timeoutMs ?? 0) / 1000)} s ` +
+          `(${ENV_NAMES.TIMEOUT}): a hanging test or an unclosed handle`;
         statuses[index] = GROUP_STATUS.failed;
         break;
       }
       if (result.outcome === PROCESS_OUTCOME.memory) {
         fatal =
-          `группа ${number}: снята по потолку памяти ${Math.round((limits.maxRssBytes ?? 0) / 2 ** 20)} МБ ` +
-          `(${ENV_NAMES.MAX_RSS}) — тяжёлая спека или утечка`;
+          `group ${number}: taken down by the memory ceiling ${Math.round((limits.maxRssBytes ?? 0) / 2 ** 20)} MB ` +
+          `(${ENV_NAMES.MAX_RSS}): a heavy spec or a leak`;
         statuses[index] = GROUP_STATUS.failed;
         break;
       }
       const read = tool.readReport?.(reportPath, root) ?? readJsonFile<JestReport>(reportPath);
       if (read.kind === JSON_FILE_READ.missing) {
-        throw new JestGroupsError(`группа ${number}: ${tool.name} не записал отчёт (код ${result.status})`);
+        throw new JestGroupsError(
+          `group ${number}: ${tool.name} did not write a report (code ${result.status})`,
+        );
       }
       if (read.kind === JSON_FILE_READ.invalid) {
         throw new JestGroupsError(
-          `группа ${number}: отчёт записан, но ${read.reason} (код ${result.status}) — ` +
-            `запись прервана или отчёт пишет не ${tool.name}`,
+          `group ${number}: the report was written, but ${read.reason} (code ${result.status}); ` +
+            `the write was interrupted or the report is not written by ${tool.name}`,
         );
       }
       const report = read.value;
       reports.push(report);
-      // Покрытие, включённое КОНФИГОМ (collectCoverage, coverage.enabled),
-      // раннер в команде не видит: каждая группа сверяла бы порог по своей
-      // части и затирала отчёт предыдущей.
+      // Coverage enabled by the CONFIG (collectCoverage, coverage.enabled)
+      // the runner does not see in the command: every group would check the threshold against its
+      // part and overwrite the report of the previous one.
       if (options.mergeCoverageTo === undefined && report.coverageMap !== undefined) {
         throw new JestGroupsError(
-          `группа ${number}: покрытие собирается конфигом проекта — без слияния каждая группа затёрла бы ` +
-            'отчёт предыдущей и сверяла порог по части. Задайте --merge-coverage <coverage-final.json> ' +
-            'или выключите покрытие в конфиге',
+          `group ${number}: coverage is collected by the project config; without merging every group would overwrite ` +
+            'the report of the previous one and check the threshold against a part. Set --merge-coverage <coverage-final.json> ' +
+            'or turn coverage off in the config',
         );
       }
       if (options.mergeCoverageTo !== undefined && coverageMerge?.by === 'runner') {
@@ -673,23 +689,23 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
         );
         if (coverage.kind === JSON_FILE_READ.missing) {
           throw new JestGroupsError(
-            `группа ${number}: ${tool.name} не записал покрытие (${coverageMerge.file}) — в конфиге свои coverageReporters?`,
+            `group ${number}: ${tool.name} did not write coverage (${coverageMerge.file}); custom coverageReporters in the config?`,
           );
         }
         if (coverage.kind === JSON_FILE_READ.invalid) {
           throw new JestGroupsError(
-            `группа ${number}: покрытие ${coverageMerge.file} записано, но ${coverage.reason}`,
+            `group ${number}: coverage ${coverageMerge.file} was written, but ${coverage.reason}`,
           );
         }
         coverages.push(coverage.value);
       }
       if (options.mergeCoverageTo !== undefined && coverageMerge?.by === 'tool' && result.status === 0) {
-        // Слияние инструмента читает blob'ы из одного каталога; группа пишет свой в свой каталог.
+        // The tool merge reads the blobs from one directory; a group writes its own into its own directory.
         const blob = join(coverageDir(number), coverageMerge.file);
         if (!existsSync(blob)) {
           throw new JestGroupsError(
-            `группа ${number}: ${tool.name} не записал отчёт с покрытием (${coverageMerge.file}) — ` +
-              'репортёр blob снят конфигом?',
+            `group ${number}: ${tool.name} did not write a report with coverage (${coverageMerge.file}); ` +
+              'was the blob reporter removed by the config?',
           );
         }
         mkdirSync(join(work, 'blobs'), { recursive: true });
@@ -720,8 +736,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
           outside.add(file);
         }
         if (fact.runs > 1) {
-          // Несколько копий в одной группе — законно, если файл входит в
-          // столько проектов; иначе это позиционный путь в команде.
+          // Several copies in one group are legitimate if the file belongs to
+          // that many projects; otherwise it is a positional path in the command.
           if (!tool.listsCopies && projects === null) {
             projects = (await showConfig())?.projects ?? 1;
           }
@@ -731,8 +747,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
           }
         }
         const stamp = stampOf(file);
-        // Сьют, который не собрался, тестов не показывает: его число неизвестно,
-        // и прежнее значение кэша остаётся.
+        // A suite that did not build shows no tests: its number is unknown,
+        // and the previous cache value stays.
         if (fact.tests > 0 && stamp !== null) {
           const baseline = baselines.get(file);
           cacheFiles[file] = {
@@ -749,32 +765,32 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       const memory =
         result.peakRssBytes === undefined || result.peakRssBytes === null
           ? ''
-          : `, память до ${Math.round(result.peakRssBytes / 2 ** 20)} МБ`;
+          : `, memory up to ${Math.round(result.peakRssBytes / 2 ** 20)} MB`;
       log(
-        `[группа ${number}, ${counter}] файлов ${group.length}, тестов ${total} ` +
-          `(план ${sumTests(group, planned)}) — ${result.status === 0 ? 'ок' : 'ОТКАЗ'} за ${seconds} с${memory}`,
+        `[group ${number}, ${counter}] files ${group.length}, tests ${total} ` +
+          `(plan ${sumTests(group, planned)}): ${result.status === 0 ? 'ok' : 'FAILED'} in ${seconds} s${memory}`,
       );
       if (result.leftovers === true) {
         log(
-          `${label} после группы ${number} в её группе процессов остались процессы — сняты (утечка из теста?)`,
+          `${label} after group ${number} processes were left in its process group: taken down (a leak from a test?)`,
         );
       }
       if (total > options.maxTests) {
-        // Потолок — предел ФАКТА: превышение называет файлы, выросшие против
-        // плана (их факт уже в кэше), — сразу, а не только в итоге прогона.
+        // The ceiling is the limit of the FACT: exceeding it names the files that grew against
+        // the plan (their fact is already in the cache), right away, not only in the run summary.
         const grown = [...seen]
           .filter(([file, fact]) => fact.tests > (planned.get(file) ?? 0))
           .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-          .map(([file, fact]) => `${file} ${fact.tests} (план ${planned.get(file) ?? 0})`);
+          .map(([file, fact]) => `${file} ${fact.tests} (plan ${planned.get(file) ?? 0})`);
         const line =
-          `группа ${number}: ${total} тестов (план ${sumTests(group, planned)}) — ` +
+          `group ${number}: ${total} tests (plan ${sumTests(group, planned)}): ` +
           (grown.length > 0
-            ? `больше плана: ${grown.join(', ')}`
+            ? `more than planned: ${grown.join(', ')}`
             : group.length === 1
-              ? `файл ${group[0]} один тяжелее потолка — разделите его`
-              : `файлы: ${group.join(', ')}`);
+              ? `the single file ${group[0]} is heavier than the ceiling: split it`
+              : `files: ${group.join(', ')}`);
         oversized.push(line);
-        log(`${label} потолок факта ${options.maxTests} превышен: ${line}`);
+        log(`${label} the fact ceiling ${options.maxTests} is exceeded: ${line}`);
       }
       statuses[index] = result.status === 0 ? GROUP_STATUS.passed : GROUP_STATUS.failed;
       saveState();
@@ -785,9 +801,9 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
         }
       }
     }
-    // Слияние покрытия инструментом — пока каталог прогона цел (blob'ы групп в нём). Только
-    // после прогона без отказов: упавшие тесты слияние сочло бы своим отказом, а отчёт
-    // покрытия по части групп выглядел бы отчётом набора.
+    // Coverage merging by the tool happens while the run directory is intact (the group blobs are in it). Only
+    // after a run without failures: the merge would take failed tests as its own failure, and a coverage
+    // report over part of the groups would look like a report of the suite.
     if (
       coverageMerge?.by === 'tool' &&
       options.mergeCoverageTo !== undefined &&
@@ -798,7 +814,7 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     ) {
       const checkThreshold = reports.length === runIndices.length && partialReason === undefined;
       if (!checkThreshold) {
-        log(`${label} порог покрытия не сверяется: прогон покрыл не весь набор`);
+        log(`${label} the coverage threshold is not checked: the run did not cover the whole suite`);
       }
       const outputDir = join(work, 'merged-coverage');
       const mergedReportPath = join(work, 'merged-report.json');
@@ -817,13 +833,13 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
       if (options.signal?.aborted) {
         interrupted = options.signal.reason;
       } else if (merged.outcome !== undefined && merged.outcome !== PROCESS_OUTCOME.exited) {
-        // Снятое слияние — не «порог не выполнен», даже если отчёт и покрытие успели записаться.
+        // A merge that was taken down is not "the threshold is not met", even if the report and the coverage managed to be written.
         fatal =
-          `слияние покрытия (${tool.name} --merge-reports) снято ` +
+          `coverage merging (${tool.name} --merge-reports) was taken down ` +
           (merged.outcome === PROCESS_OUTCOME.timeout
-            ? `по потолку времени (${ENV_NAMES.TIMEOUT})`
+            ? `by the time ceiling (${ENV_NAMES.TIMEOUT})`
             : merged.outcome === PROCESS_OUTCOME.memory
-              ? `по потолку памяти (${ENV_NAMES.MAX_RSS})`
+              ? `by the memory ceiling (${ENV_NAMES.MAX_RSS})`
               : `(${merged.outcome})`);
       } else {
         const mergedReport = readJsonFile<JestReport>(mergedReportPath);
@@ -831,23 +847,23 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
         const testsPassed = mergedReport.kind === JSON_FILE_READ.ok && mergedReport.value.success === true;
         if (coverage.kind !== JSON_FILE_READ.ok) {
           fatal =
-            `слияние покрытия (${tool.name} --merge-reports) не записало coverage-final.json ` +
-            `(код ${merged.status})`;
+            `coverage merging (${tool.name} --merge-reports) did not write coverage-final.json ` +
+            `(code ${merged.status})`;
         } else if (merged.status === 0) {
           toolCoverage = coverage.value;
         } else if (checkThreshold && testsPassed) {
-          // Тесты слитого отчёта зелёные, код не 0 — это порог: его текст vitest напечатал выше.
+          // The tests of the merged report are green, the code is not 0: this is the threshold: vitest printed its text above.
           toolCoverage = coverage.value;
           toolThresholdFailed = true;
         } else {
           fatal =
-            `слияние покрытия (${tool.name} --merge-reports) вышло с кодом ${merged.status}` +
-            (testsPassed ? '' : ' и отчётом без успеха') +
-            ' — подробности выше';
+            `coverage merging (${tool.name} --merge-reports) exited with code ${merged.status}` +
+            (testsPassed ? '' : ' and a report without success') +
+            '; details above';
         }
       }
     } else if (coverageMerge?.by === 'tool' && options.mergeCoverageTo !== undefined && failedGroup > 0) {
-      log(`${label} покрытие не слито: упала группа ${failedGroup}`);
+      log(`${label} coverage was not merged: group ${failedGroup} failed`);
     }
   } finally {
     writeTestCache(cacheDir, key, { version: 2, command, files: cacheFiles }, root);
@@ -856,16 +872,16 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   }
 
   if (interrupted !== undefined) {
-    // Отчёт не пишется: неполный прогон, записанный как отчёт, следующая
-    // проверка прочла бы как настоящий.
+    // The report is not written: an incomplete run written as a report would be read
+    // by the next check as a real one.
     throw new JestGroupsError(
-      `прерван сигналом ${valueText(interrupted)}: завершено групп ${reports.length} из ${runIndices.length}, ` +
-        'кэш сохранён',
+      `interrupted by signal ${valueText(interrupted)}: groups finished ${reports.length} of ${runIndices.length}, ` +
+        'the cache is saved',
       signalExitCode(interrupted),
     );
   }
   if (fatal !== undefined) {
-    throw new JestGroupsError(`${fatal}; кэш сохранён, отчёт не записан`);
+    throw new JestGroupsError(`${fatal}; the cache is saved, the report is not written`);
   }
   const merged =
     reports.length > 0 ? { ...mergeReports(reports), jestGroups: meta(reports.length, partialReason) } : null;
@@ -880,8 +896,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     writeAtomically(resolve(options.mergeCoverageTo), JSON.stringify(toolCoverage));
     if (toolThresholdFailed) {
       thresholdErrors = [
-        `порог покрытия не выполнен по слитому покрытию всех групп (${tool.name} --merge-reports) — ` +
-          'какой именно, напечатано выше',
+        `the coverage threshold is not met by the merged coverage of all groups (${tool.name} --merge-reports); ` +
+          'which one is printed above',
       ];
     }
   }
@@ -892,15 +908,15 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     if (threshold !== null && complete) {
       thresholdErrors = checkCoverageThreshold(coverage, threshold, root, jestVersion);
     } else if (threshold !== null) {
-      log(`${label} порог покрытия не сверяется: прогон покрыл не весь набор`);
+      log(`${label} the coverage threshold is not checked: the run did not cover the whole suite`);
     }
   }
-  // Превышение — в журнале всегда; отказом — последним: упавшие тесты (код 1)
-  // и негодный отчёт важнее, и их не должно заслонять.
+  // The excess is always in the log; as a failure it comes last: failed tests (code 1)
+  // and an unfit report are more important, and they must not be overshadowed.
   const ceilingBreach =
     oversized.length > 0
-      ? `больше ${options.maxTests} тестов вышло в: ${oversized.join('; ')} — потолок факта превышен; ` +
-        'кэш обновлён фактами всех групп, следующий запуск разобьёт по ним'
+      ? `more than ${options.maxTests} tests came out in: ${oversized.join('; ')}; the fact ceiling is exceeded; ` +
+        'the cache is updated with the facts of all groups, the next run will split by them'
       : null;
   if (ceilingBreach !== null) {
     log(`${label} ${ceilingBreach}`);
@@ -908,8 +924,8 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
   if (failedGroup > 0) {
     throw new JestGroupsError(
       options.keepGoing
-        ? `упала группа ${failedGroup} (и, возможно, следующие) — подробности выше`
-        : `упала группа ${failedGroup} из ${groups.length}, остальные не запускались`,
+        ? `group ${failedGroup} failed (and possibly the following ones); details above`
+        : `group ${failedGroup} of ${groups.length} failed, the others did not run`,
       EXIT_CODE.testsFailed,
     );
   }
@@ -919,35 +935,35 @@ export const runGroups = async (options: RunGroupsOptions): Promise<void> => {
     }
     throw new JestGroupsError(thresholdErrors.join('\n'), EXIT_CODE.testsFailed);
   }
-  // Отчёт, в котором файл выполнен дважды, не там или не выполнен, — не проверка выборки, даже с
-  // success=true: его удаляют вместе с JUnit и покрытием, иначе его приняли бы следующие шаги
-  // (jest-groups-merge склеил бы такой шард как полный).
+  // A report in which a file ran twice, in the wrong place or not at all is not a check of the selection, even with
+  // success=true: it is removed together with JUnit and coverage, otherwise the next steps would accept it
+  // (jest-groups-merge would merge such a shard as complete).
   const refuseIntegrity = (message: string): never => {
     for (const path of outputs) {
       rmSync(resolve(path), { force: true });
     }
-    throw new JestGroupsError(`${message}; отчёт удалён — он не проверка выборки`);
+    throw new JestGroupsError(`${message}; the report is removed: it is not a check of the selection`);
   };
-  // Файл, выполненный в двух группах, — почти всегда позиционный путь в команде
-  // после `--`: jest берёт его И пути группы и гонит файл двумя воркерами разом.
-  // Спеки с общим Redis и фиксированными ключами затирают друг друга — выглядит флаком.
+  // A file executed in two groups is almost always a positional path in the command
+  // after `--`: jest takes it AND the group paths and runs the file with two workers at once.
+  // Specs with a shared Redis and fixed keys overwrite each other: it looks like a flake.
   if (twice.size > 0) {
     refuseIntegrity(
-      `файлы выполнены дважды: ${[...twice].join(', ')} — путь спеки в команде после \`--\`? ` +
-        'Выборку задавайте --testPathPatterns',
+      `files executed twice: ${[...twice].join(', ')}; a spec path in the command after \`--\`? ` +
+        'Set the selection with --testPathPatterns',
     );
   }
   if (outside.size > 0) {
     refuseIntegrity(
-      `файлы выполнены не в своей группе: ${[...outside].join(', ')} — фильтр путей ${tool.name} ` +
-        'захватил чужие файлы, группа вышла за план',
+      `files executed outside their group: ${[...outside].join(', ')}; the ${tool.name} path filter ` +
+        'captured foreign files, the group went beyond the plan',
     );
   }
   const missing = runFiles.filter((file) => !executedIn.has(file));
   if (missing.length > 0) {
-    refuseIntegrity(`файлы выборки не выполнены ни в одной группе: ${missing.join(', ')}`);
+    refuseIntegrity(`selection files not executed in any group: ${missing.join(', ')}`);
   }
   if (ceilingBreach !== null && options.strictCeiling !== false) {
-    throw new JestGroupsError(`${ceilingBreach} (только строкой в журнале — ${ENV_NAMES.STRICT}=0)`);
+    throw new JestGroupsError(`${ceilingBreach} (only as a log line: ${ENV_NAMES.STRICT}=0)`);
   }
 };

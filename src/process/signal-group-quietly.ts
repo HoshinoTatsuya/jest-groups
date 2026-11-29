@@ -1,11 +1,11 @@
 import { signalProcessGroup } from './signal-process-group';
 
 /**
- * Сигнал группе при УБОРКЕ (выход прямого потомка, потолок, выход раннера, сторож): EPERM — не
- * ошибка, а «доставить уже некому». macOS отвечает EPERM на `kill(-pgid)`, когда в группе остались
- * одни зомби: jest за shell-обёрткой убит, а прибрать его ещё не успели. Брошенное исключение в
- * обработчике выхода роняло раннер кодом 1 вместо 143 («прерван сигналом»), а сторожа — посреди
- * уборки остальных групп. Прочие ошибки пробрасываются; защита pid (0, ±1) — прежняя.
+ * A signal to a group during CLEANUP (an exit of the direct child, a ceiling, a runner exit, the watchdog): EPERM is not
+ * an error but "there is nobody to deliver to any more". macOS answers EPERM to `kill(-pgid)` when only
+ * zombies are left in the group: jest behind a shell wrapper was killed, but has not been reaped yet. A thrown exception in
+ * the exit handler brought the runner down with code 1 instead of 143 ("interrupted by a signal"), and the watchdog in the middle of
+ * cleaning up the other groups. Other errors are rethrown; the pid protection (0, ±1) is as before.
  */
 export const signalGroupQuietly = (pgid: number, signal: NodeJS.Signals): void => {
   try {

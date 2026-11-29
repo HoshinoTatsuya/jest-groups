@@ -4,76 +4,76 @@ import type { ToolName } from './tool-name.type';
 import type { TypescriptApi } from './typescript-api.type';
 
 export interface RunGroupsOptions {
-  /** Команда выборки: `["node_modules/.bin/jest", "--config", "jest.db.config.js"]`. */
+  /** The selection command: `["node_modules/.bin/jest", "--config", "jest.db.config.js"]`. */
   readonly command: readonly string[];
-  /** Инструмент команды; по умолчанию jest. */
+  /** The command tool; jest by default. */
   readonly tool?: ToolName;
-  /** Куда записать слитый отчёт в форме `jest --json`. */
+  /** Where to write the merged report in the `jest --json` shape. */
   readonly out: string;
-  /** Корень проекта: от него считаются пути и лежит кэш. */
+  /** The project root: paths are counted from it and the cache lives there. */
   readonly cwd: string;
   readonly maxTests: number;
   readonly workers: number;
-  /** Не останавливаться на первой упавшей группе. */
+  /** Do not stop at the first failed group. */
   readonly keepGoing: boolean;
-  /** Напечатать план и выйти, ничего не запуская. */
+  /** Print the plan and exit without running anything. */
   readonly dryRun: boolean;
   readonly run: ProcessRunner;
   readonly log: (line: string) => void;
   /**
-   * JS API TypeScript для оценки по тексту; null — оценка регуляркой. Для
-   * проекта на TypeScript 7 — `@typescript/typescript6` (`loadProjectTypescript`
-   * выбирает сам), главный вход `typescript` 7 — отказ.
+   * The TypeScript JS API for the text estimate; null means a regex estimate. For
+   * a project on TypeScript 7, `@typescript/typescript6` (`loadProjectTypescript`
+   * chooses itself); the main entry of `typescript` 7 is refused.
    */
   readonly typescript: TypescriptApi | null;
   /**
-   * Прерывание (SIGINT/SIGTERM/SIGHUP): текущая группа снимается целиком,
-   * следующие не запускаются, кэш с фактами завершённых групп сохраняется,
-   * наружу — JestGroupsError с кодом 128 + сигнал. Причина отмены — имя сигнала.
+   * An interruption (SIGINT/SIGTERM/SIGHUP): the current group is taken down entirely,
+   * the next ones do not start, the cache with the facts of the finished groups is saved,
+   * a JestGroupsError with code 128 + the signal goes out. The cancellation reason is the signal name.
    */
   readonly signal?: AbortSignal;
-  /** Потолок длины аргументов одного запуска jest, байт (GROUP_DEFAULTS.ARGV_BUDGET_BYTES). */
+  /** The ceiling of the argument length of one jest run, bytes (GROUP_DEFAULTS.ARGV_BUDGET_BYTES). */
   readonly argvBudgetBytes?: number;
   /**
-   * Куда записать слитое покрытие (`coverage-final.json` istanbul). Каждая
-   * группа пишет своё в рабочий каталог раннера; порог покрытия проекта
-   * (`coverageThreshold`) в группах снят и сверяется раннером по слитому.
+   * Where to write the merged coverage (istanbul `coverage-final.json`). Every
+   * group writes its own into the runner work directory; the project coverage threshold
+   * (`coverageThreshold`) is removed in the groups and checked by the runner over the merged one.
    */
   readonly mergeCoverageTo?: string;
-  /** Куда записать JUnit XML по всем группам. */
+  /** Where to write JUnit XML for all groups. */
   readonly junitTo?: string;
   /**
-   * Группа, в которой ФАКТ тестов превысил `maxTests`, — отказ (код раннера)
-   * после всех групп; `false` — только строка в журнале. По умолчанию — отказ.
-   * Кэш фактами обновляется в любом случае.
+   * A group in which the FACT of tests exceeded `maxTests` is a failure (a runner code)
+   * after all groups; `false` means only a log line. A failure by default.
+   * The cache is updated with the facts in any case.
    */
   readonly strictCeiling?: boolean;
   /**
-   * Только изменённое: выборка — спеки, изменённые относительно ссылки git
-   * (и связанные с изменёнными файлами — как решит инструмент), дальше обычный
-   * план групп. Флаг уходит только в выборку: группа гонит ровно свои пути.
+   * Changed only: the selection is the specs changed relative to a git ref
+   * (and related to the changed files, as the tool decides), then the usual
+   * group plan. The flag goes only into the selection: a group runs exactly its own paths.
    */
   readonly changedSince?: string;
-  /** Шард CI (с 1): план делится детерминированно по оценке из текста. */
+  /** A CI shard (from 1): the plan is split deterministically by the text estimate. */
   readonly shard?: { readonly index: number; readonly count: number };
   /**
-   * Сосчитать тесты файлов без истории, чьё число текст не доказывает (тесты строит функция,
-   * таблица из импорта), самим jest — `--collectTests` (jest 30.4+). Как при прогоне, выполняются
-   * среда тестов, `setupFiles`, `setupFilesAfterEnv` и верхний уровень спек; `globalSetup`, тела
-   * тестов и хуки — нет; покрытие не собирается. Без этого такой файл планируется полной группой
-   * и идёт один. Только jest; с `dryRun` пропускается.
+   * Count the tests of files without history whose number the text does not prove (the tests are built by a function,
+   * a table from an import) by jest itself: `--collectTests` (jest 30.4+). As in a run, the
+   * test environment, `setupFiles`, `setupFilesAfterEnv` and the top level of the specs are executed; `globalSetup`, the test
+   * bodies and the hooks are not; coverage is not collected. Without this such a file is planned as a full group
+   * and goes alone. jest only; skipped with `dryRun`.
    */
   readonly collectTests?: boolean;
-  /** Возобновление по состоянию прошлого прогона той же команды. */
+  /** Resuming by the state of a previous run of the same command. */
   readonly resume?: { readonly fromGroup?: number; readonly failedOnly?: boolean };
-  /** Потолки процесса группы. */
+  /** The ceilings of the group process. */
   readonly limits?: {
     readonly timeoutMs?: number;
     readonly killGraceMs?: number;
     readonly maxRssBytes?: number;
-    /** Потолок длительности группы по плану (кэш времени файлов), мс. */
+    /** The ceiling of a group duration by the plan (the file time cache), ms. */
     readonly maxDurationMs?: number;
   };
-  /** Норма машины перед каждой группой; нет — не ждать. */
+  /** The machine normality before each group; absent means do not wait. */
   readonly machine?: MachineGate;
 }

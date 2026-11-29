@@ -4,13 +4,13 @@ import { availableParallelism, freemem, loadavg, totalmem } from 'node:os';
 import type { MachineLoad } from '../types/machine-load.type';
 
 /**
- * Показания машины. Свободная память меряется по-разному, потому что
- * `os.freemem()` на macOS — только совсем пустые страницы (на 16 ГБ ноутбуке
- * замерено 127 МБ при 50 % доступной памяти): по нему раннер ждал бы вечно.
- * На macOS — `kern.memorystatus_level` (процент памяти, доступной без
- * давления, — то же число печатает `memory_pressure`), на Linux — меньшее из
- * MemAvailable (`os.freemem`) и предела cgroup (`process.availableMemory`),
- * на Windows — `os.freemem` (там это доступная память).
+ * Machine readings. Free memory is measured differently, because
+ * `os.freemem()` on macOS is only completely empty pages (on a 16 GB laptop
+ * 127 MB was measured with 50 % of the memory available): by it the runner would wait forever.
+ * On macOS `kern.memorystatus_level` (the percentage of memory available without
+ * pressure, the same number `memory_pressure` prints), on Linux the smaller of
+ * MemAvailable (`os.freemem`) and the cgroup limit (`process.availableMemory`),
+ * on Windows `os.freemem` (there it is the available memory).
  */
 export const readMachineLoad = (platform: NodeJS.Platform = process.platform): MachineLoad => {
   const totalBytes = totalmem();

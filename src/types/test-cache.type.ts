@@ -1,9 +1,9 @@
 import type { CacheEntry } from './cache-entry.type';
 
-/** Кэш одной команды выборки: файл → факт. */
+/** The cache of one selection command: file → fact. */
 export interface TestCache {
   readonly version: 2;
-  /** Команда выборки, для которой кэш записан, — для разбора, не для сверки. */
+  /** The selection command the cache was written for, for analysis, not for checking. */
   readonly command: readonly string[];
   readonly files: Record<string, CacheEntry>;
 }

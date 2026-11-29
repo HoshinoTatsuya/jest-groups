@@ -26,29 +26,29 @@ const sumBranches = (
   return result;
 };
 
-/** Платформа, на которой написания пути одного файла сводятся к одному ключу. */
+/** The platform on which spellings of one file path are reduced to one key. */
 export const COVERAGE_PATH_PLATFORM = { win32: 'win32' } as const;
 
 export interface MergeCoverageOptions {
-  /** Платформа путей отчётов; по умолчанию — `process.platform`. */
+  /** The platform of the report paths; `process.platform` by default. */
   readonly platform?: string;
 }
 
-/** Буква диска в начале пути Windows: `c:` и `C:` — один диск. */
+/** A drive letter at the start of a Windows path: `c:` and `C:` are one drive. */
 const DRIVE_LETTER = /^([a-zA-Z]):/;
 
 /**
- * Ключ файла для слияния. На win32 один и тот же файл приходит в отчёты под
- * разными написаниями — `C:/src/a.ts` и `C:\src\a.ts`, `c:\…` и `C:\…`
- * (инструмент, cwd из другой оболочки, отчёт из WSL-обёртки), — и без
- * сведения он попадал бы в слитый файл дважды, каждый раз с частью счётчиков.
- * Сводятся ТОЛЬКО разделители и буква диска — то, что Windows различать не
- * умеет. Регистр остального пути НЕ сводится: каталог NTFS бывает
- * регистрозависимым (`fsutil … setCaseSensitiveInfo`, каталоги WSL), и
- * `Foo.ts` с `foo.ts` там — два файла; их сложение по номерам операторов
- * молча испортило бы покрытие обоих, а дубль хотя бы виден. Вне win32 путь не
- * трогается вовсе: `\` в имени файла POSIX — обычный символ, а регистр macOS и
- * Linux различают (APFS бывает регистрозависимой).
+ * The file key for merging. On win32 the same file comes into reports under
+ * different spellings, `C:/src/a.ts` and `C:\src\a.ts`, `c:\…` and `C:\…`
+ * (a tool, a cwd from another shell, a report from a WSL wrapper), and without
+ * reduction it would get into the merged file twice, each time with part of the counters.
+ * ONLY the separators and the drive letter are reduced: what Windows cannot
+ * tell apart. The case of the rest of the path is NOT reduced: an NTFS directory can be
+ * case-sensitive (`fsutil … setCaseSensitiveInfo`, WSL directories), and
+ * `Foo.ts` and `foo.ts` there are two files; adding them up by statement numbers would
+ * silently spoil the coverage of both, while a duplicate is at least visible. Outside win32 the path is
+ * not touched at all: a `\` in a POSIX file name is an ordinary character, and macOS and
+ * Linux distinguish case (APFS can be case-sensitive).
  */
 const coverageKey = (file: string, platform: string): string =>
   platform === COVERAGE_PATH_PLATFORM.win32
@@ -56,12 +56,12 @@ const coverageKey = (file: string, platform: string): string =>
     : file;
 
 /**
- * Слияние покрытия групп. Каждая группа — свой процесс jest, и с общим
- * `coverageDirectory` следующая затирала отчёт предыдущей: покрытие показывало
- * последнюю группу, то есть было ЗАНИЖЕНО без единой ошибки. Файл, покрытый в
- * нескольких группах, складывается по счётчикам (карты операторов у одного
- * исходника совпадают). Написания пути одного файла на win32 сводятся к одному
- * ключу (см. `coverageKey`), поле `path` — к нему же.
+ * Merging the coverage of groups. Every group is its own jest process, and with a shared
+ * `coverageDirectory` the next one overwrote the report of the previous one: the coverage showed
+ * the last group, that is, it was UNDERSTATED without a single error. A file covered in
+ * several groups is added up by counters (the statement maps of one
+ * source coincide). Spellings of one file path on win32 are reduced to one
+ * key (see `coverageKey`), and the `path` field to the same key.
  */
 export const mergeCoverage = (
   reports: readonly Record<string, FileCoverage>[],

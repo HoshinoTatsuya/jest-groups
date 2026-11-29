@@ -1,83 +1,83 @@
 import { deepFreeze } from '../deep-freeze';
 
 /**
- * Пределы группы. 300 тестов и 2 воркера — требование, а не подбор: один
- * процесс jest на весь набор поднимает воркеры по числу ядер, и 09.11.2026
- * ноутбук ушёл в перезагрузку посреди хука коммита.
+ * Group limits. 300 tests and 2 workers are a requirement, not a tuning: one
+ * jest process for the whole suite starts workers by the number of cores, and on 09.11.2026
+ * a laptop went into a reboot in the middle of a commit hook.
  */
 export const GROUP_DEFAULTS = {
   MAX_TESTS: 300,
   WORKERS: 2,
   /**
-   * Оценка для таблицы .each или цикла, размер которых по тексту не виден.
+   * The estimate for an .each table or a loop whose size is not visible in the text.
    */
   UNKNOWN_REPEAT: 5,
   /**
-   * Запас на оценку по тексту: она занижает (циклы, таблицы из переменных) —
-   * на реальном наборе 2706 по оценке против ~2900 фактических. Лишняя
-   * группа дешевле группы сверх потолка; факт из кэша идёт без запаса.
+   * A margin for the text estimate: it underestimates (loops, tables from variables):
+   * on a real suite 2706 by the estimate against ~2900 actual. An extra
+   * group is cheaper than a group above the ceiling; a fact from the cache goes without a margin.
    */
   ESTIMATE_MARGIN: 1.25,
   /**
-   * Кэш знает число тестов файла с ПРОШЛОГО прогона, а коммит добавляет тесты:
-   * группа по плану 300 вышла 301. План держит группу до потолка минус 5 %
-   * (285 при 300), потолок остаётся пределом ФАКТА.
+   * The cache knows the number of tests of a file from the PREVIOUS run, and a commit adds tests:
+   * a group planned at 300 came out at 301. The plan keeps a group up to the ceiling minus 5 %
+   * (285 for 300), the ceiling stays the limit of the FACT.
    */
   HEADROOM_SHARE: 0.05,
   /**
-   * Потолок суммарной длины аргументов одного запуска jest, байт. Группа из
-   * сотен файлов с длинными абсолютными путями упирается в предел ОС раньше,
-   * чем в потолок тестов: spawn отвечает E2BIG (Linux — ARG_MAX вместе с
-   * окружением, macOS — 1 МБ), а на Windows `.cmd`-обёртка jest проходит через
-   * cmd.exe с пределом 8191 символ. Группа сверх потолка делится на части —
-   * каждая всё равно не больше потолка тестов.
+   * The ceiling of the total argument length of one jest run, bytes. A group of
+   * hundreds of files with long absolute paths hits the OS limit before
+   * the test ceiling: spawn answers E2BIG (Linux: ARG_MAX together with the
+   * environment, macOS: 1 MB), and on Windows the jest `.cmd` wrapper goes through
+   * cmd.exe with a limit of 8191 characters. A group above the ceiling is split into parts,
+   * each one still no larger than the test ceiling.
    */
   ARGV_BUDGET_BYTES: { win32: 7_000, other: 256 * 1024 },
   /**
-   * Потолок времени группы, секунд. Зависший тест (незакрытый сервер, вечный
-   * await) прежде держал хук коммита бесконечно. 30 минут — на порядок больше
-   * группы в 285 тестов даже с базой; меньше задаётся переменной.
+   * The group time ceiling, seconds. A hanging test (an unclosed server, an endless
+   * await) used to hold a commit hook forever. 30 minutes is an order of magnitude more than
+   * a group of 285 tests even with a database; a smaller one is set by a variable.
    */
   TIMEOUT_S: 30 * 60,
-  /** Ожидание выхода после SIGTERM до SIGKILL всей группы, секунд. */
+  /** Waiting for an exit after SIGTERM before SIGKILL of the whole group, seconds. */
   KILL_GRACE_S: 10,
   /**
-   * Потолок памяти группы — доля физической памяти машины. Группа, съевшая
-   * половину, уже вытесняет всё остальное в своп: это и есть «ноутбук глохнет».
+   * The group memory ceiling is a share of the machine physical memory. A group that ate
+   * half of it already pushes everything else into swap: that is exactly "the laptop stalls".
    */
   MAX_RSS_SHARE: 0.5,
-  /** Перед группой ждать свободной памяти не меньше доли физической и не меньше 1 ГБ. */
+  /** Before a group, wait for free memory no less than a share of the physical memory and no less than 1 GB. */
   MIN_FREE_SHARE: 0.1,
   MIN_FREE_FLOOR_MB: 1024,
   /**
-   * В контейнере (предел cgroup) порог свободной памяти не выше этой доли предела: свободная там —
-   * «предел минус занятое», и порог 1 ГБ при пределе 1 ГБ недостижим — ожидание до отказа.
+   * In a container (a cgroup limit) the free memory threshold is no higher than this share of the limit: free memory there
+   * is "the limit minus the used", and a threshold of 1 GB with a limit of 1 GB is unreachable: a wait until failure.
    */
   MIN_FREE_CGROUP_MAX_SHARE: 0.25,
-  /** Перед группой ждать load average за минуту не выше 150 % на ядро. */
+  /** Before a group, wait for a one-minute load average no higher than 150 % per core. */
   MAX_LOAD_PERCENT: 150,
-  /** Сколько ждать нормы машины, секунд: дольше — отказ «машина перегружена». */
+  /** How long to wait for the machine to be normal, seconds: longer means a "machine overloaded" failure. */
   MACHINE_WAIT_S: 600,
-  /** Интервал опроса нормы машины и памяти группы, мс. */
+  /** The polling interval of the machine normality and the group memory, ms. */
   MACHINE_POLL_MS: 2_000,
   RSS_POLL_MS: 1_000,
   /**
-   * Потолок ожидания `footprint` (память группы на macOS), мс. Замер: 30–80 мс на группу; не
-   * ответил — замер этого опроса идёт по RSS, а не пропускается.
+   * The ceiling of waiting for `footprint` (the group memory on macOS), ms. Measured: 30-80 ms per group; if it
+   * did not answer, the measurement of this poll goes by RSS instead of being skipped.
    */
   FOOTPRINT_TIMEOUT_MS: 1_000,
   /**
-   * Файлов в одном запуске `jest --collectTests` (подсчёт тестов без выполнения): файлы
-   * загружаются в воркеры, как при прогоне, и сотня — меньше полной группы по памяти.
+   * Files in one `jest --collectTests` run (counting tests without running them): the files
+   * are loaded into workers, as in a run, and a hundred is less than a full group by memory.
    */
   COLLECT_BATCH_FILES: 100,
   /**
-   * Подозрение на зависание: группа идёт дольше STALL_FACTOR × ожидаемого
-   * (сумма времени её файлов из кэша), но не раньше STALL_FLOOR_S.
+   * A suspected hang: the group runs longer than STALL_FACTOR × the expected time
+   * (the sum of the times of its files from the cache), but not earlier than STALL_FLOOR_S.
    */
   STALL_FACTOR: 4,
   STALL_FLOOR_S: 60,
-  /** Сколько ждать закрытия pipe выборки после выхода всей группы процессов, мс. */
+  /** How long to wait for the selection pipe to close after the whole process group exited, ms. */
   PIPE_DRAIN_MS: 1_000,
 } as const;
 

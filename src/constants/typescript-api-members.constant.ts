@@ -1,10 +1,10 @@
 import { deepFreeze } from '../deep-freeze';
 
 /**
- * Члены JS API TypeScript, которыми пользуется оценка по тексту
- * (`assessTests`): функции и числовые члены перечислений. Модуль без любого из
- * них — не API (так выглядит главный вход TypeScript 7). Что список полон,
- * держит спека: она читает обращения `ts.*` из исходника оценки.
+ * The members of the TypeScript JS API used by the text estimate
+ * (`assessTests`): functions and numeric enum members. A module without any of
+ * them is not the API (this is how the main entry of TypeScript 7 looks). That the list is complete
+ * is held by a spec: it reads the `ts.*` accesses from the estimate source.
  */
 export const TYPESCRIPT_API_MEMBERS = {
   functions: [

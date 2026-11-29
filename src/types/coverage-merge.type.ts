@@ -1,12 +1,12 @@
 /**
- * Как сливается покрытие групп инструмента (`--merge-coverage`).
+ * How the coverage of the tool groups is merged (`--merge-coverage`).
  *
- * - `runner` — каждая группа пишет `file` (istanbul `coverage-final.json`), раннер сливает их сам
- *   и сверяет порог проекта по слитому (jest: порог из `--showConfig`, текст отказа как у jest).
- * - `tool` — каждая группа пишет `file` (blob-отчёт vitest с покрытием), а сливает и сверяет порог
- *   сам инструмент командой `mergeArgs` (vitest `--merge-reports`): форма порогов и провайдеры у
- *   него свои, и сверка «как у инструмента» иначе была бы выдумкой раннера. Слияние пишет
- *   `coverage-final.json` в `outputDir` и свой JSON-отчёт в `reportPath`.
+ * - `runner`: every group writes `file` (istanbul `coverage-final.json`), the runner merges them itself
+ *   and checks the project threshold over the merged one (jest: the threshold from `--showConfig`, the failure text as in jest).
+ * - `tool`: every group writes `file` (a vitest blob report with coverage), and the tool itself merges
+ *   and checks the threshold with the `mergeArgs` command (vitest `--merge-reports`): the threshold shape and the providers
+ *   are its own, and a check "as the tool does it" would otherwise be an invention of the runner. The merge writes
+ *   `coverage-final.json` into `outputDir` and its own JSON report into `reportPath`.
  */
 export type CoverageMerge =
   | { readonly by: 'runner'; readonly file: string }

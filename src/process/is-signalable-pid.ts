@@ -1,9 +1,9 @@
 /**
- * Адресует ли pid ровно один процесс или одну группу: целое, по модулю больше 1.
- * Для `kill()` остальные значения не означают «никого»: `-1` — ВСЕ процессы,
- * которым вызывающий вправе слать сигнал, `0` — своя группа (сам раннер),
- * `1` — init/launchd. 16.11.2026 сентинел `pid ?? -1` в соседней библиотеке
- * под мутантом разослал SIGTERM всем процессам пользователя: закрылись все
- * приложения, VPN и Docker.
+ * Whether the pid addresses exactly one process or one group: an integer with an absolute value greater than 1.
+ * For `kill()` the other values do not mean "nobody": `-1` means ALL processes
+ * the caller may signal, `0` is its own group (the runner itself),
+ * `1` is init/launchd. On 16.11.2026 the sentinel `pid ?? -1` in a neighbouring library
+ * under a mutant sent SIGTERM to all user processes: all applications,
+ * the VPN and Docker closed.
  */
 export const isSignalablePid = (pid: number): boolean => Number.isSafeInteger(pid) && Math.abs(pid) > 1;

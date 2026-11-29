@@ -13,33 +13,33 @@ import { signalGroupQuietly } from './signal-group-quietly';
 import { signalProcessGroup } from './signal-process-group';
 
 /**
- * Windows проверяется по выходным строкам: настоящего cmd.exe на машине
- * разработки нет. Ожидаемые строки — правила разбора cmd.exe и argv программ
- * MSVC (те же, что у широко используемого порта spawn для Windows).
+ * Windows is checked by the output strings: there is no real cmd.exe on the development
+ * machine. The expected strings are the parsing rules of cmd.exe and of the argv of MSVC
+ * programs (the same as in a widely used spawn port for Windows).
  */
 describe('quoteCmdArgument', () => {
   it.each([
     ['plain', '^"plain^"'],
-    ['C:\\Users\\Имя Фамилия\\a.spec.ts', '^"C:\\Users\\Имя^ Фамилия\\a.spec.ts^"'],
-    // %VAR% и !VAR! раскрывались бы cmd.exe и в кавычках.
+    ['C:\\Users\\Zoë Müller\\a.spec.ts', '^"C:\\Users\\Zoë^ Müller\\a.spec.ts^"'],
+    // %VAR% and !VAR! would be expanded by cmd.exe inside quotes too.
     ['%PATH%', '^"^%PATH^%^"'],
     ['!x!', '^"^!x^!^"'],
     ['a&b|c', '^"a^&b^|c^"'],
-    // Кавычка внутри: обратные слэши перед ней удваиваются, сама — \".
+    // A quote inside: the backslashes before it are doubled, the quote itself becomes \".
     ['say "hi"', '^"say^ \\^"hi\\^"^"'],
-    // Хвостовые обратные слэши удваиваются: иначе экранировали бы закрывающую кавычку.
+    // Trailing backslashes are doubled: otherwise they would escape the closing quote.
     ['dir\\', '^"dir\\\\^"'],
   ])('%s → %s', (arg, quoted) => {
     expect(quoteCmdArgument(arg, false)).toBe(quoted);
   });
 
-  it('для .cmd-обёртки (вторым разбором через %*) — двойное экранирование', () => {
+  it('for a .cmd wrapper (a second parse through %*): double escaping', () => {
     expect(quoteCmdArgument('%X%', true)).toBe('^^^"^^^%X^^^%^^^"');
   });
 });
 
 describe('buildSpawnCommand', () => {
-  it('вне Windows и для .exe — как есть', () => {
+  it('outside Windows and for .exe: as is', () => {
     expect(buildSpawnCommand('jest', ['--a'], 'linux')).toEqual({
       command: 'jest',
       args: ['--a'],
@@ -52,7 +52,7 @@ describe('buildSpawnCommand', () => {
     });
   });
 
-  it('.cmd из node_modules/.bin — cmd.exe /d /s /c "<строка>" с двойным экранированием', () => {
+  it('a .cmd from node_modules/.bin: cmd.exe /d /s /c "<string>" with double escaping', () => {
     expect(buildSpawnCommand('node_modules\\.bin\\jest.cmd', ['%A%'], 'win32', 'C:\\cmd.exe')).toEqual({
       command: 'C:\\cmd.exe',
       args: ['/d', '/s', '/c', '"node_modules\\.bin\\jest.cmd ^^^"^^^%A^^^%^^^""'],
@@ -60,11 +60,11 @@ describe('buildSpawnCommand', () => {
     });
   });
 
-  it('прочий .bat — одинарное экранирование', () => {
+  it('another .bat: single escaping', () => {
     expect(buildSpawnCommand('run.bat', ['%A%'], 'win32', 'cmd.exe').args[3]).toBe('"run.bat ^"^%A^%^""');
   });
 
-  it('needsShell — только .cmd/.bat на win32', () => {
+  it('needsShell: only .cmd/.bat on win32', () => {
     expect([
       needsShell('a.CMD', 'win32'),
       needsShell('a.bat', 'win32'),
@@ -74,7 +74,7 @@ describe('buildSpawnCommand', () => {
 });
 
 describe('signalProcessGroup', () => {
-  it('Windows — дерево процессов через taskkill /T /F', () => {
+  it('Windows: the process tree through taskkill /T /F', () => {
     const calls: unknown[][] = [];
     const fake = ((...args: unknown[]) => {
       calls.push(args.slice(0, 2));
@@ -84,44 +84,44 @@ describe('signalProcessGroup', () => {
     expect(calls).toEqual([['taskkill', ['/PID', '4242', '/T', '/F']]]);
   });
 
-  it('POSIX — группе (отрицательный pid); группы нет — не ошибка', () => {
+  it('POSIX: to the group (a negative pid); no group is not an error', () => {
     const kill = jest.spyOn(process, 'kill').mockImplementation(() => {
-      throw Object.assign(new Error('нет'), { code: 'ESRCH' });
+      throw Object.assign(new Error('no'), { code: 'ESRCH' });
     });
     expect(() => signalProcessGroup(4242, 'SIGTERM', 'linux')).not.toThrow();
     expect(kill).toHaveBeenCalledWith(-4242, 'SIGTERM');
   });
 
-  it('POSIX — отказ, кроме «процесса нет», пробрасывается', () => {
+  it('POSIX: a failure other than "no process" is rethrown', () => {
     jest.spyOn(process, 'kill').mockImplementation(() => {
-      throw Object.assign(new Error('нельзя'), { code: 'EPERM' });
+      throw Object.assign(new Error('not allowed'), { code: 'EPERM' });
     });
-    expect(() => signalProcessGroup(4242, 'SIGTERM', 'darwin')).toThrow('нельзя');
+    expect(() => signalProcessGroup(4242, 'SIGTERM', 'darwin')).toThrow('not allowed');
   });
 
-  it('уборка: EPERM (macOS — в группе одни зомби) не роняет уборку; прочие ошибки — пробрасываются', () => {
+  it('cleanup: EPERM (macOS: only zombies in the group) does not break the cleanup; other errors are rethrown', () => {
     const kill = jest.spyOn(process, 'kill').mockImplementation(() => {
-      throw Object.assign(new Error('нельзя'), { code: 'EPERM' });
+      throw Object.assign(new Error('not allowed'), { code: 'EPERM' });
     });
     expect(() => signalGroupQuietly(4242, 'SIGKILL')).not.toThrow();
     expect(kill).toHaveBeenCalledWith(-4242, 'SIGKILL');
     kill.mockImplementation(() => {
-      throw Object.assign(new Error('сломано'), { code: 'EINVAL' });
+      throw Object.assign(new Error('broken'), { code: 'EINVAL' });
     });
-    expect(() => signalGroupQuietly(4242, 'SIGKILL')).toThrow('сломано');
+    expect(() => signalGroupQuietly(4242, 'SIGKILL')).toThrow('broken');
     expect(() => signalGroupQuietly(-1, 'SIGKILL')).toThrow(RangeError);
   });
 
-  // 16.11.2026 сентинел `pid ?? -1` под мутантом стал `kill(-1, 'SIGTERM')`:
-  // сигнал всем процессам пользователя. `process.kill` и `taskkill` здесь
-  // подменены, настоящего сигнала нет ни при одном исходе.
+  // On 16.11.2026 the sentinel `pid ?? -1` under a mutant became `kill(-1, 'SIGTERM')`:
+  // a signal to all user processes. `process.kill` and `taskkill` are replaced
+  // here, there is no real signal in any outcome.
   it.each([
-    ['1 (группа -1 = все процессы)', 1],
+    ['1 (group -1 = all processes)', 1],
     ['-1', -1],
-    ['0 (своя группа)', 0],
-    ['не число', Number.NaN],
-    ['дробное', 4242.5],
-  ])('pid %s — отказ без сигнала ни на POSIX, ни на Windows', (_name, pid) => {
+    ['0 (its own group)', 0],
+    ['not a number', Number.NaN],
+    ['fractional', 4242.5],
+  ])('pid %s: refused without a signal both on POSIX and on Windows', (_name, pid) => {
     const kill = jest.spyOn(process, 'kill').mockImplementation(() => true);
     const calls: unknown[][] = [];
     const fake = ((...args: unknown[]) => {
@@ -136,7 +136,7 @@ describe('signalProcessGroup', () => {
     expect({ kill: kill.mock.calls, taskkill: calls }).toEqual({ kill: [], taskkill: [] });
   });
 
-  it('настоящий pid проходит защиту: группе — с минусом, уборке — как есть', () => {
+  it('a real pid passes the protection: to the group with a minus, to the cleanup as is', () => {
     const kill = jest.spyOn(process, 'kill').mockImplementation(() => true);
     signalProcessGroup(2, 'SIGTERM', 'linux');
     expect(isProcessGroupAlive(4242)).toBe(true);
@@ -160,7 +160,7 @@ describe('readGroupRss', () => {
     return Object.assign(run, { calls });
   };
 
-  it('macOS — footprint процессов группы, а не RSS; чужая группа не считается', () => {
+  it('macOS: the footprint of the group processes, not RSS; a foreign group is not counted', () => {
     const run = tool({
       status: 0,
       stdout: [
@@ -172,17 +172,17 @@ describe('readGroupRss', () => {
     expect(run.calls[1]).toEqual(['footprint', '--noCategories', '-f', 'bytes', '-p', '700', '-p', '701']);
   });
 
-  it('macOS — по процессу большее из footprint и RSS; процесса нет в ответе — его RSS', () => {
-    // 700: footprint меньше RSS (общие страницы) — RSS; 701 завершился до footprint — RSS.
+  it('macOS: per process the larger of footprint and RSS; a process absent from the answer: its RSS', () => {
+    // 700: the footprint is smaller than RSS (shared pages): RSS; 701 exited before footprint: RSS.
     const run = tool({ status: 0, stdout: 'node [700]: 64-bit    Footprint: 4096 B (16384 bytes per page)' });
     expect(readGroupRss(700, 'darwin', run)).toBe(10_240 * 1024 + 2048 * 1024);
   });
 
-  it('macOS — footprint не ответил или нет его — RSS, а не «измерить нечем»', () => {
+  it('macOS: footprint did not answer or is absent: RSS, not "nothing to measure with"', () => {
     expect(readGroupRss(700, 'darwin', tool({ status: null, stdout: '' }))).toBe(12_288 * 1024);
   });
 
-  it('macOS — pid в имени процесса не подменяет чужой: берётся последняя [pid]: и только из группы', () => {
+  it('macOS: a pid in a process name does not replace a foreign one: the last [pid]: is taken and only from the group', () => {
     const run = tool({
       status: 0,
       stdout: 'evil [701]: 64-bit    Footprint: 9 B [801]: 64-bit    Footprint: 999999999999 B',
@@ -190,7 +190,7 @@ describe('readGroupRss', () => {
     expect(readGroupRss(700, 'darwin', run)).toBe(12_288 * 1024);
   });
 
-  it('FreeBSD/OpenBSD — RSS из ps, footprint не зовётся; ps упал — null', () => {
+  it('FreeBSD/OpenBSD: RSS from ps, footprint is not called; ps failed: null', () => {
     const run = tool({ status: 0, stdout: '' });
     expect(readGroupRss(700, 'freebsd', run)).toBe(12_288 * 1024);
     expect(run.calls.map((call) => call[0])).toEqual(['ps']);
@@ -200,12 +200,12 @@ describe('readGroupRss', () => {
 
   const posix = process.platform === 'win32' ? it.skip : it;
   posix(
-    'настоящая группа: 400 МБ, которые больше не трогают, видны целиком [пропущено на Windows: нет групп процессов]',
+    'a real group: 400 MB that are no longer touched are seen in full [skipped on Windows: no process groups]',
     async () => {
-      // Замер 28.11.2026 на macOS под нехваткой памяти: через полсекунды такой процесс показывал
-      // 36 МБ RSS при footprint 412 МБ — система сжимает нетронутые страницы. Мутация «мера — RSS»
-      // здесь даёт 41 МБ. На свободной машине сжатия нет, и RSS-мера этот тест тоже проходит:
-      // всегда отличает меры только спека с подменённым footprint выше.
+      // Measured on 28.11.2026 on macOS under memory shortage: after half a second such a process showed
+      // 36 MB RSS with a footprint of 412 MB: the system compresses untouched pages. The mutation "the measure is RSS"
+      // gives 41 MB here. On a free machine there is no compression, and the RSS measure passes this test too:
+      // only the spec with a replaced footprint above always tells the measures apart.
       const child = spawn(
         process.execPath,
         [
@@ -228,12 +228,12 @@ describe('readGroupRss', () => {
 });
 
 describe('runWatchdog', () => {
-  /** Настоящая группа процессов: `sleep` во главе своей группы (detached). */
+  /** A real process group: `sleep` at the head of its own group (detached). */
   const group = (): number => {
     const child = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' });
     child.unref();
     if (child.pid === undefined) {
-      throw new Error('sleep не запустился');
+      throw new Error('sleep did not start');
     }
     return child.pid;
   };
@@ -244,7 +244,7 @@ describe('runWatchdog', () => {
     return !isProcessGroupAlive(pgid);
   };
 
-  it('конец канала раннера — сторож снимает зарегистрированные группы, а снятые раннером не трогает', async () => {
+  it('the end of the runner channel: the watchdog takes down the registered groups and does not touch those taken down by the runner', async () => {
     const kept = group();
     const released = group();
     try {
@@ -262,15 +262,15 @@ describe('runWatchdog', () => {
     }
   });
 
-  it('строки с pid, не адресующим одну группу (0, ±1, не целые), пропускаются — до kill() не доходят', async () => {
+  it('lines with a pid that does not address one group (0, ±1, non-integers) are skipped: they do not reach kill()', async () => {
     const input = new PassThrough();
     const done = runWatchdog(input, 20);
-    // Подменён: при сломанной защите сигнал не уйдёт настоящему процессу машины.
+    // Replaced: with broken protection the signal will not go to a real process of the machine.
     const kill = jest.spyOn(process, 'kill').mockImplementation(() => true);
     input.write('+ 0 10\n+ 1 10\n+ -1 10\n+ -4242 10\n+ 1.5 10\n+ abc 10\n');
     input.end();
     await expect(done).resolves.toBeUndefined();
-    // Ни одна строка не стала сигналом: ни группе, ни одиночному процессу.
+    // Not a single line became a signal: neither to a group nor to a single process.
     expect(kill).not.toHaveBeenCalled();
   });
 });

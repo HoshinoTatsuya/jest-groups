@@ -1,11 +1,11 @@
 import { findClosingBracket } from './find-closing-bracket';
 
 /**
- * ПОСЛЕДНЕЕ значение JSON с открывающей скобкой (`[` или `{`) в начале строки,
- * которое принимает `accept`. Перед ним бывают строки обёртки (`pnpm run`
- * печатает заголовок), после — строки журнала, поэтому ищется с конца. Скобка
- * не в начале строки началом не считается: `[` внутри пути в однострочном
- * выводе дала бы ложный массив.
+ * The LAST JSON value with an opening bracket (`[` or `{`) at the start of a line
+ * that `accept` accepts. Before it there may be wrapper lines (`pnpm run`
+ * prints a header), after it log lines, so it is searched from the end. A bracket
+ * not at the start of a line does not count as a start: a `[` inside a path in one-line
+ * output would give a false array.
  */
 export const findLastJson = <T>(
   stdout: string,
@@ -25,7 +25,7 @@ export const findLastJson = <T>(
         return parsed;
       }
     } catch {
-      // не JSON (строка журнала вида `[info] …`) — ищем дальше
+      // not JSON (a log line like `[info] …`): keep looking
     }
   }
   return null;

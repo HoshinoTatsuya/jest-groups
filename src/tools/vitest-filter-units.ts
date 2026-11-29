@@ -1,17 +1,17 @@
 import { basename } from 'node:path';
 
 /**
- * Неделимые единицы плана для vitest. Путь файла в команде vitest — не путь, а
- * ФИЛЬТР-подстрока: `vitest run /p/src/a.spec.ts` гонит и `/p/src/data.spec.ts`
- * (относительный путь второго содержит `a.spec.ts`; так в 4.1 устроен
- * `filterFiles`). Файлы, которые фильтр одного захватывает, обязаны идти одной
- * группой — иначе второй выполнится в чужой группе сверх её плана и ещё раз в
- * своей.
+ * Indivisible plan units for vitest. A file path in a vitest command is not a path but
+ * a substring FILTER: `vitest run /p/src/a.spec.ts` also runs `/p/src/data.spec.ts`
+ * (the relative path of the second contains `a.spec.ts`; this is how `filterFiles` works in 4.1).
+ * Files that the filter of one captures must go in one
+ * group: otherwise the second one runs in a foreign group beyond its plan and once more in
+ * its own.
  *
- * Захват считается с запасом и без знания `dir` из конфига: любой путь, в
- * котором встречается ИМЯ файла-фильтра (каждое срабатывание vitest — подмножество
- * этого). Лишнее объединение стоит только крупной единицы; пропуск — двойного
- * прогона, который всё равно поймает сверка отчёта («файл вне своей группы»).
+ * The capture is computed with a margin and without knowing `dir` from the config: any path
+ * containing the NAME of the filter file (every vitest match is a subset
+ * of this). An extra union costs only a larger unit; a miss costs a double
+ * run, which the report check would catch anyway ("a file outside its group").
  */
 export const vitestFilterUnits = (files: readonly string[]): string[][] => {
   const lower = files.map((file) => file.toLowerCase());

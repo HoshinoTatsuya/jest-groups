@@ -17,14 +17,14 @@ import { isSignalablePid } from '../process/is-signalable-pid';
 import { FAKE_JEST } from './fake-jest.source';
 
 /**
- * Каталог проекта для сквозных спек раннера: собранный CLI против поддельного
- * jest. Состояние (кэш, файлы спек, числа тестов) живёт между вызовами — так
- * проверяется то, что делает ПОСЛЕДОВАТЕЛЬНОСТЬ прогонов (узкий прогон между
- * двумя полными, вторая команда выборки).
+ * A project directory for the end-to-end runner specs: the built CLI against a fake
+ * jest. The state (the cache, spec files, test numbers) lives between calls: this way
+ * what a SEQUENCE of runs does is checked (a narrow run between
+ * two full ones, a second selection command).
  *
- * Поддельный jest вызывается напрямую (`node fake-jest.cjs`) или через
- * shell-обёртку БЕЗ exec (`sh jest.sh`): обёртка остаётся родителем jest, и
- * сигнал, посланный только ей, до jest не доходит.
+ * The fake jest is called directly (`node fake-jest.cjs`) or through a
+ * shell wrapper WITHOUT exec (`sh jest.sh`): the wrapper stays the parent of jest, and
+ * a signal sent only to it does not reach jest.
  */
 export class RunnerSandbox {
   public readonly work = realpathSync(mkdtempSync(join(tmpdir(), 'jest-groups-sandbox-')));
@@ -32,8 +32,8 @@ export class RunnerSandbox {
 
   public constructor(private readonly runner: string) {
     writeFileSync(join(this.work, 'fake-jest.cjs'), FAKE_JEST);
-    // Две команды подряд: оболочка не заменяет себя последней (exec-оптимизация
-    // `sh -c 'одна команда'`) и остаётся промежуточным процессом.
+    // Two commands in a row: the shell does not replace itself with the last one (the exec optimization
+    // of `sh -c 'one command'`) and stays an intermediate process.
     writeFileSync(
       join(this.work, 'jest.sh'),
       `#!/bin/sh\n"${process.execPath}" "$(dirname "$0")/fake-jest.cjs" "$@"\ncode=$?\nexit $code\n`,
@@ -43,7 +43,7 @@ export class RunnerSandbox {
     this.setCounts({});
   }
 
-  /** Числа тестов, которые отчитает поддельный jest; файлы создаются, если их нет. */
+  /** The test numbers the fake jest will report; files are created if they do not exist. */
   public setCounts(counts: Record<string, number>): void {
     for (const file of Object.keys(counts)) {
       if (!existsSync(join(this.work, file))) {
@@ -56,7 +56,7 @@ export class RunnerSandbox {
     );
   }
 
-  /** Текст файла спеки: по нему раннер оценивает число тестов файла без истории. */
+  /** The spec file text: the runner estimates the number of tests of a file without history by it. */
   public writeSpec(file: string, tests: number): void {
     writeFileSync(
       join(this.work, file),
@@ -68,7 +68,7 @@ export class RunnerSandbox {
     return join(this.work, file);
   }
 
-  /** Команда выборки: поддельный jest напрямую или за shell-обёрткой без exec. */
+  /** The selection command: the fake jest directly or behind a shell wrapper without exec. */
   public command(wrapped = false): string[] {
     return wrapped ? ['/bin/sh', this.abs('jest.sh')] : [process.execPath, 'fake-jest.cjs'];
   }
@@ -93,14 +93,14 @@ export class RunnerSandbox {
       FAKE_ALLOC_COLD: '',
       FAKE_LEAK: '',
       FAKE_LIST_ESCAPE: '',
-      // Спеки не зависят от занятости машины: норма проверяется отдельной спекой.
+      // The specs do not depend on how busy the machine is: normality is checked by a separate spec.
       JEST_GROUP_MIN_FREE_MB: '0',
       JEST_GROUP_MAX_LOAD_PERCENT: '1000',
       ...extra,
     };
   }
 
-  /** Синхронный прогон раннера: `[флаги раннера] -- <команда> [аргументы jest]`. */
+  /** A synchronous runner run: `[runner flags] -- <command> [jest arguments]`. */
   public invoke(
     options: { flags?: string[]; jestArgs?: string[]; env?: Record<string, string>; wrapped?: boolean } = {},
   ): { status: number | null; stdout: string; stderr: string } {
@@ -121,7 +121,7 @@ export class RunnerSandbox {
     return { status: result.status, stdout: result.stdout, stderr: result.stderr };
   }
 
-  /** Асинхронный запуск — для сигналов: процесс снимается в `dispose`, если спека упала раньше. */
+  /** An asynchronous start, for signals: the process is taken down in `dispose` if the spec failed earlier. */
   public start(options: { flags?: string[]; env?: Record<string, string>; wrapped?: boolean } = {}): {
     child: ChildProcess;
     exited: Promise<number | null>;
@@ -150,7 +150,7 @@ export class RunnerSandbox {
     return { child, exited, stderr: () => stderr };
   }
 
-  /** Журнал вызовов поддельного jest. */
+  /** The fake jest call log. */
   public events(): { event: string; files?: string[]; workers?: string; pid?: number; argv?: number }[] {
     return readFileSync(this.abs('calls.log'), 'utf8')
       .split('\n')
@@ -158,14 +158,14 @@ export class RunnerSandbox {
       .map((line) => JSON.parse(line) as { event: string; pid?: number });
   }
 
-  /** Группы, запущенные последним прогоном, — пути относительно проекта. */
+  /** The groups started by the last run: paths relative to the project. */
   public groups(): string[][] {
     return this.events()
       .filter((entry) => entry.event === 'start')
       .map((entry) => (entry.files ?? []).map((file) => file.slice(this.work.length + 1)));
   }
 
-  /** Ждать события в журнале поддельного jest (по числу попыток, а не по часам). */
+  /** Wait for an event in the fake jest log (by the number of attempts, not by the clock). */
   public async waitFor(event: string, attempts = 200): Promise<void> {
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (this.events().some((entry) => entry.event === event)) {
@@ -173,12 +173,12 @@ export class RunnerSandbox {
       }
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    throw new Error(`поддельный jest не дошёл до «${event}»: ${JSON.stringify(this.events())}`);
+    throw new Error(`the fake jest did not get to "${event}": ${JSON.stringify(this.events())}`);
   }
 
   /**
-   * Жив ли процесс: `kill(pid, 0)` не шлёт сигнала, только проверяет. pid 0/±1 —
-   * отказ, а не «нет»: `gone(pid ?? 0)` иначе было бы зелёным без процесса.
+   * Whether a process is alive: `kill(pid, 0)` sends no signal, it only checks. pid 0/±1 is
+   * refused, not "no": `gone(pid ?? 0)` would otherwise be green without a process.
    */
   public static alive(pid: number): boolean {
     assertSignalablePid(pid);
@@ -190,7 +190,7 @@ export class RunnerSandbox {
     }
   }
 
-  /** Ждать завершения процесса (снятый процесс ещё миг висит зомби до подбора init). */
+  /** Wait for the process to end (a taken-down process hangs as a zombie for a moment until init reaps it). */
   public static async gone(pid: number, attempts = 40): Promise<boolean> {
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (!RunnerSandbox.alive(pid)) {
@@ -202,8 +202,8 @@ export class RunnerSandbox {
   }
 
   /**
-   * Добить процесс из журнала при уборке. pid не адресует один процесс (нет,
-   * 0, ±1) — сигнал не посылается вовсе: уборка не должна стать `kill(-1)`.
+   * Finish off a process from the log during cleanup. If the pid does not address one process (absent,
+   * 0, ±1), no signal is sent at all: the cleanup must not become `kill(-1)`.
    */
   public static killQuietly(pid: number | undefined): void {
     if (pid === undefined || !isSignalablePid(pid)) {
@@ -212,7 +212,7 @@ export class RunnerSandbox {
     try {
       process.kill(pid, 'SIGKILL');
     } catch {
-      // уже завершился
+      // already exited
     }
   }
 
@@ -221,7 +221,7 @@ export class RunnerSandbox {
     return existsSync(dir) ? readdirSync(dir).sort() : [];
   }
 
-  /** Убрать всё: запущенный раннер и каждый процесс, отметившийся в журнале. */
+  /** Clean up everything: the running runner and every process that registered in the log. */
   public dispose(): void {
     for (const child of this.started) {
       if (child.exitCode === null && child.signalCode === null) {

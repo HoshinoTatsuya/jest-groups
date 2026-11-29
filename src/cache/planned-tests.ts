@@ -6,27 +6,27 @@ import type { TestAssessment } from '../types/test-assessment.type';
 import { isFresh } from './is-fresh';
 
 /**
- * Число тестов файла для плана.
+ * The number of tests of a file for the plan.
  *
- * - Отпечаток тот же, что перед прогоном, давшим факт, — факт.
- * - Файл изменён — большее из: факта; факта плюс прирост видимых тестов,
- *   умноженный на калибровку ЭТОГО файла (факт / оценка того же содержимого,
- *   не меньше 1); факта, выросшего пропорционально размеру файла. Прежде было
- *   «большее из факта и оценки × 1.25» — а оценка недооценивает файлы с
- *   таблицами в 2–20 раз: файл с фактом 130 и оценкой 11 после +25 тестов
- *   планировался в 130, и группа выходила 305 при потолке 300. Размер ловит
- *   рост, которого текст не показывает (строки таблицы из переменной).
- *   Записи без оценки (до 0.6.0) — прежнее «большее из факта и оценки × 1.25»
- *   плюс рост по размеру.
- * - Истории нет — оценка × 1.25; если текст числа не доказывает
- *   (`certain: false`), — `unknownWeight` (полная группа плана): такой файл
- *   идёт группой из одного, и его неизвестное число не выталкивает за потолок
- *   соседей.
+ * - The fingerprint is the same as before the run that gave the fact: the fact.
+ * - The file changed: the largest of: the fact; the fact plus the growth of visible tests
+ *   multiplied by the calibration of THIS file (the fact / the estimate of the same content,
+ *   no less than 1); the fact grown in proportion to the file size. Previously it was
+ *   "the larger of the fact and the estimate × 1.25", and the estimate underestimates files with
+ *   tables by 2-20 times: a file with a fact of 130 and an estimate of 11 after +25 tests
+ *   was planned at 130, and the group came out at 305 with a ceiling of 300. The size catches
+ *   growth the text does not show (table rows from a variable).
+ *   Entries without an estimate (before 0.6.0): the old "larger of the fact and the estimate × 1.25"
+ *   plus growth by size.
+ * - No history: the estimate × 1.25; if the text does not prove the number
+ *   (`certain: false`), `unknownWeight` (a full group of the plan): such a file
+ *   goes in a group of its own, and its unknown number does not push its neighbours
+ *   over the ceiling.
  *
- * `assess` — оценка ТЕКУЩЕГО текста без запаса (для файла в нескольких
- * проектах — умноженная на число копий), вызывается только при нужде;
- * `estimator` — чем она получена. Оценка записи другим оценщиком —
- * как запись без оценки: калибровать ею нельзя.
+ * `assess` is the estimate of the CURRENT text without a margin (for a file in several
+ * projects, multiplied by the number of copies), called only when needed;
+ * `estimator` is what it was obtained with. An entry estimate by another estimator is
+ * like an entry without an estimate: it cannot be used for calibration.
  */
 export const plannedTests = (
   entry: CacheEntry | undefined,

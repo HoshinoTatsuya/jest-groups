@@ -5,6 +5,19 @@ All notable changes to this package are documented here. The format follows
 with the pre-1.0 rule that a minor version may break the API (each such version has a
 **Migration** section).
 
+## [0.10.0] — 2026-11-29
+
+### Changed
+- **Breaking for anyone matching output text:** all log lines, failure messages, CLI usage texts,
+  `jest-assert-no-skipped` / `checkReportFile` lines, JUnit fallback messages, code comments and test
+  names are now in English (they used to be in Russian). The line prefixes are English too:
+  `[jest groups]`, `[group N, i/n]`, `[shard merge]`, `FAILED: jest group runner: …`, and `FAILED: …` in
+  `jest-assert-no-skipped`. Exit codes, report shapes and behaviour are unchanged.
+
+### Migration
+- Scripts or tests that grep the runner output for the Russian texts must match the English ones, or
+  better, rely on exit codes (`EXIT_CODE`) and the report (`jestGroups` mark) instead of text.
+
 ## [0.9.0] — 2026-11-28
 
 ### Added
@@ -79,7 +92,7 @@ with the pre-1.0 rule that a minor version may break the API (each such version 
   partial, and the merged-coverage threshold is now checked for it.
 
 ### Migration
-- A shard job that runs `jest-assert-no-skipped` now fails with "отчёт частичный (shard i/n)". Pass
+- A shard job that runs `jest-assert-no-skipped` now fails with "the report is partial (shard i/n)". Pass
   `--allow-partial` there (or `checkReportFile(path, true)`), and check in the pipeline that every
   shard ran and passed.
 - Code that read `jestGroups.partial` to recognise `--changed-since` or a resume should expect a

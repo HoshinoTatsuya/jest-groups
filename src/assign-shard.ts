@@ -1,12 +1,12 @@
 import type { TestEntry } from './types/test-entry.type';
 
 /**
- * Файлы шарда `index` из `count` (с 1). План обязан быть ОДИН на все машины
- * CI, поэтому делится по оценке из текста (одинаковой при одинаковом checkout
- * и версии TypeScript), а не по кэшу: кэш у каждой машины свой, и раскладка по
- * нему отдала бы файл двум шардам или ни одному. Жадно по убыванию веса в
- * наименее загруженный шард, при равенстве — по имени и по номеру шарда.
- * Внутри шарда группы планируются обычным порядком (по кэшу машины).
+ * The files of shard `index` of `count` (from 1). The plan must be THE SAME on all CI
+ * machines, so it is split by the estimate from the text (the same with the same checkout
+ * and TypeScript version), not by the cache: every machine has its own cache, and a layout by
+ * it would give a file to two shards or to none. Greedily by descending weight into
+ * the least loaded shard, on a tie by name and by shard number.
+ * Inside a shard the groups are planned in the usual order (by the machine cache).
  */
 export const assignShard = (entries: readonly TestEntry[], index: number, count: number): string[] => {
   const ordered = [...entries].sort(

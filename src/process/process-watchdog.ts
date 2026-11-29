@@ -3,16 +3,16 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Сторож групп процессов раннера: отдельный процесс в своей сессии (`watchdog-main`), который
- * снимает запущенные группы, если раннер исчез, не сняв их, — убит SIGKILL (его не перехватить,
- * и обработчик выхода раннера не срабатывает). Прежде это было записанным ограничением: группа
- * jest раннера, убитого SIGKILL, доигрывала с воркерами.
+ * The watchdog of the runner process groups: a separate process in its own session (`watchdog-main`) that
+ * takes down the started groups if the runner disappeared without taking them down: killed by SIGKILL (it cannot be caught,
+ * and the runner exit handler does not fire). Previously this was a documented limitation: a jest group
+ * of a runner killed by SIGKILL played on with its workers.
  *
- * Связь — pipe в stdin сторожа: строка на каждую запущенную и снятую группу, конец pipe —
- * «раннера нет». Ни сторож, ни pipe не держат раннер живым (`unref`). Сторож запускается
- * лениво, по первой группе, один на процесс раннера. Нет собранного `watchdog-main.js` рядом
- * (исходники под ts-jest) или Windows (групп POSIX нет, дерево снимается `taskkill`) — сторожа
- * нет, остальное работает как прежде.
+ * The link is a pipe into the watchdog stdin: a line for every started and taken-down group, the end of the pipe
+ * means "the runner is gone". Neither the watchdog nor the pipe keeps the runner alive (`unref`). The watchdog is started
+ * lazily, on the first group, one per runner process. Without a built `watchdog-main.js` next to it
+ * (sources under ts-jest) or on Windows (there are no POSIX groups, the tree is taken down by `taskkill`) there is no
+ * watchdog, the rest works as before.
  */
 export class ProcessWatchdog {
   private child: ChildProcess | null | undefined;
@@ -22,12 +22,12 @@ export class ProcessWatchdog {
     private readonly platform: NodeJS.Platform = process.platform,
   ) {}
 
-  /** Группа `pgid` запущена; снимать её — SIGTERM, через `graceMs` — SIGKILL. */
+  /** The group `pgid` started; taking it down means SIGTERM, then SIGKILL after `graceMs`. */
   public watch(pgid: number, graceMs: number): void {
     this.send(`+ ${pgid} ${graceMs}\n`);
   }
 
-  /** Группа `pgid` снята раннером — сторожу её больше не трогать. */
+  /** The group `pgid` was taken down by the runner: the watchdog must not touch it any more. */
   public unwatch(pgid: number): void {
     if (this.child) {
       this.send(`- ${pgid}\n`);

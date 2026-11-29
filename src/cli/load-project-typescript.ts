@@ -5,52 +5,54 @@ import type { ProjectTypescript } from '../types/project-typescript.type';
 import { loadProjectModule } from './load-project-module';
 
 /**
- * TypeScript ПРОЕКТА, а не библиотеки: версия парсера та же, что у кода спек.
+ * The PROJECT's TypeScript, not the library's: the parser version is the same as for the spec code.
  *
- * Порядок: `typescript` проекта, если у него есть JS API (5.x, 6.x); иначе
- * `@typescript/typescript6` проекта (TypeScript 7 — компилятор на Go, его
- * главный вход даёт только `{ version }`, прежний API — отдельным пакетом);
- * иначе регулярка, и об этом строка журнала. Прежде TypeScript 7 проходил как
- * API, и первый же разбор ронял весь раннер («reading 'Latest'»).
+ * Order: the project's `typescript` if it has the JS API (5.x, 6.x); otherwise
+ * the project's `@typescript/typescript6` (TypeScript 7 is a compiler in Go, its
+ * main entry gives only `{ version }`, the old API is a separate package);
+ * otherwise a regex, and a log line says so. Previously TypeScript 7 passed as
+ * the API, and the very first parse brought the whole runner down ("reading 'Latest'").
  *
- * Оба ищутся от `cwd` (в монорепозитории — и выше по каталогам, как у Node),
- * но не от места библиотеки: иначе план зависел бы от того, как менеджер
- * пакетов разложил её зависимости.
+ * Both are looked up from `cwd` (in a monorepo also up the directories, as Node does),
+ * but not from the library location: otherwise the plan would depend on how the package
+ * manager laid out its dependencies.
  */
 export const loadProjectTypescript = (cwd: string): ProjectTypescript => {
   const versionOf = (module: unknown): string => {
     const version = (module as { version?: unknown } | null)?.version;
-    return typeof version === 'string' ? version : 'неизвестной версии';
+    return typeof version === 'string' ? version : 'of an unknown version';
   };
   const describe = (loaded: LoadedModule, missing: string): string =>
     loaded.kind === 'missing'
       ? missing
       : loaded.kind === 'failed'
-        ? `не загрузился (${loaded.message})`
-        : `${versionOf(loaded.module)} без JS API`;
+        ? `did not load (${loaded.message})`
+        : `${versionOf(loaded.module)} without the JS API`;
 
   const project = loadProjectModule(cwd, 'typescript');
   if (project.kind === 'loaded' && isTypescriptApi(project.module)) {
     return { typescript: project.module, note: null };
   }
-  const reason = project.kind === 'missing' ? null : `TypeScript проекта ${describe(project, '')}`;
+  const reason = project.kind === 'missing' ? null : `the project TypeScript ${describe(project, '')}`;
   const fallback = loadProjectModule(cwd, TYPESCRIPT6_PACKAGE);
   if (fallback.kind === 'loaded' && isTypescriptApi(fallback.module)) {
     return {
       typescript: fallback.module,
       note:
-        reason === null ? null : `${reason}: оценка по ${TYPESCRIPT6_PACKAGE} ${versionOf(fallback.module)}`,
+        reason === null
+          ? null
+          : `${reason}: estimating with ${TYPESCRIPT6_PACKAGE} ${versionOf(fallback.module)}`,
     };
   }
-  // Проект без TypeScript и без запасного пакета — обычный JS-проект: молча регулярка.
+  // A project without TypeScript and without the fallback package is an ordinary JS project: a regex, silently.
   if (reason === null && fallback.kind === 'missing') {
     return { typescript: null, note: null };
   }
   return {
     typescript: null,
     note:
-      `${reason ?? 'TypeScript в проекте нет'}, ${TYPESCRIPT6_PACKAGE} ${describe(fallback, 'не установлен')}: ` +
-      'оценка регуляркой — таблицы .each и циклы она не считает, такие файлы до первого факта идут ' +
-      `группой из одного. Точнее: ${TYPESCRIPT6_PACKAGE} в devDependencies проекта`,
+      `${reason ?? 'the project has no TypeScript'}, ${TYPESCRIPT6_PACKAGE} ${describe(fallback, 'is not installed')}: ` +
+      'estimating with a regex: it does not count .each tables and loops, such files go in a group of their own ' +
+      `until the first fact. More precise: ${TYPESCRIPT6_PACKAGE} in the project devDependencies`,
   };
 };

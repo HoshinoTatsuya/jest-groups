@@ -1,4 +1,4 @@
-/** Часть отчёта `jest --json`, которую читает раннер. Остальные поля переносятся как есть. */
+/** The part of the `jest --json` report the runner reads. The other fields are carried over as is. */
 export interface JestAssertion {
   readonly status: string;
   readonly fullName: string;
@@ -6,7 +6,7 @@ export interface JestAssertion {
 
 export interface JestSuiteResult {
   readonly name: string;
-  /** `passed` / `failed` (файл не загрузился или упал). */
+  /** `passed` / `failed` (the file did not load or failed). */
   readonly status?: string;
   readonly assertionResults?: readonly JestAssertion[];
 }

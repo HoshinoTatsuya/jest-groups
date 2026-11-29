@@ -1,10 +1,10 @@
 /**
- * Текст отказа процентного порога покрытия — как у jest ТОЙ версии, что стоит
- * в проекте (`CoverageReporter._checkThreshold`): до 30.4 —
- * `"<имя>" coverage threshold for <метрика> (<порог>%) not met: <факт>%`, с
- * 30.4 — `Coverage for <метрика> (<факт>%) does not meet "<имя>" threshold
- * (<порог>%)`. Версия неизвестна (обёртка не отдала её в `--showConfig`) —
- * текст новейшего jest.
+ * The failure text of a percent coverage threshold, as in the jest of THE version installed
+ * in the project (`CoverageReporter._checkThreshold`): before 30.4
+ * `"<name>" coverage threshold for <metric> (<threshold>%) not met: <actual>%`, since
+ * 30.4 `Coverage for <metric> (<actual>%) does not meet "<name>" threshold
+ * (<threshold>%)`. If the version is unknown (a wrapper did not give it in `--showConfig`),
+ * the text of the newest jest.
  */
 export const percentThresholdFailure = (
   name: string,

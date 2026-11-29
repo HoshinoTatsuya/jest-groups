@@ -12,28 +12,30 @@ import { planOnly } from './plan-only';
 import { readEnvOptions } from './read-env-options';
 
 /**
- * CLI раннера групп для инструмента `tool`. Сигналы SIGINT/SIGTERM/SIGHUP —
- * остановка: текущая группа снимается ЦЕЛИКОМ (своя группа процессов: jest за
- * обёрткой без exec прежде доигрывал сиротой), следующие не запускаются, кэш
- * сохраняется, код 128 + сигнал. Второй сигнал — SIGKILL группе сразу. SIGHUP
- * нужен отдельно: закрытый терминал шлёт его оболочке, а группа jest — не её
- * задание и сама бы его не получила.
+ * The group runner CLI for the tool `tool`. The SIGINT/SIGTERM/SIGHUP signals mean
+ * a stop: the current group is taken down ENTIRELY (its own process group: jest behind
+ * a wrapper without exec used to play on as an orphan), the next ones do not start, the cache
+ * is saved, the code is 128 + the signal. A second signal sends SIGKILL to the group at once. SIGHUP
+ * is needed separately: a closed terminal sends it to the shell, and the jest group is not its
+ * job and would not get it by itself.
  *
- * Код выхода — через process.exitCode, а не process.exit(): запись в pipe на
- * macOS и Windows асинхронна, и немедленный выход обрезал бы план больше 64 КБ,
- * который читает гейт (`--plan-only`), и хвост журнала.
+ * The exit code goes through process.exitCode, not process.exit(): writing to a pipe on
+ * macOS and Windows is asynchronous, and an immediate exit would truncate a plan larger than 64 KB,
+ * which the gate reads (`--plan-only`), and the tail of the log.
  */
 export const runCli = (tool: ToolName, argv: readonly string[]): void => {
   const usage =
-    `использование: ${tool}-groups --out <отчёт.json> [--dry-run] [--merge-coverage <coverage-final.json>] ` +
-    '[--junit <отчёт.xml>] [--changed-since <ref>] [--shard <i>/<n>] [--from-group <N> | --failed-only] ' +
+    `usage: ${tool}-groups --out <report.json> [--dry-run] [--merge-coverage <coverage-final.json>] ` +
+    '[--junit <report.xml>] [--changed-since <ref>] [--shard <i>/<n>] [--from-group <N> | --failed-only] ' +
     '[--collect-tests] ' +
-    `-- <команда ${tool}>`;
+    `-- <${tool} command>`;
   const controller = new AbortController();
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.on(name, () => {
       if (!controller.signal.aborted) {
-        console.error(`[группы ${tool}] ${name}: снимаю текущую группу, следующие не запускаются`);
+        console.error(
+          `[${tool} groups] ${name}: taking down the current group, the next ones will not start`,
+        );
         controller.abort(name);
         return;
       }
@@ -42,7 +44,7 @@ export const runCli = (tool: ToolName, argv: readonly string[]): void => {
       }
     });
   }
-  // Выход раннера по любой причине не оставляет запущенных групп.
+  // A runner exit for any reason leaves no groups running.
   process.on('exit', () => {
     for (const pid of LIVE_PROCESS_GROUPS) {
       signalGroupQuietly(pid, 'SIGKILL');
@@ -52,7 +54,7 @@ export const runCli = (tool: ToolName, argv: readonly string[]): void => {
     if (argv[0] === '--plan-only') {
       const planPath = argv[1];
       if (planPath === undefined) {
-        throw new JestGroupsError('--plan-only <план.json>');
+        throw new JestGroupsError('--plan-only <plan.json>');
       }
       planOnly(planPath);
       return;
@@ -61,7 +63,7 @@ export const runCli = (tool: ToolName, argv: readonly string[]): void => {
     const cwd = process.cwd();
     const project = loadProjectTypescript(cwd);
     if (project.note !== null) {
-      console.log(`[группы ${tool}] ${project.note}`);
+      console.log(`[${tool} groups] ${project.note}`);
     }
     await runGroups({
       ...readEnvOptions(process.env),
@@ -89,11 +91,11 @@ export const runCli = (tool: ToolName, argv: readonly string[]): void => {
       process.exitCode = 0;
     },
     (error: unknown) => {
-      // Свой отказ — его текст; чужое значение (ошибка из TypeScript проекта и
-      // т. п.) — текстом, который сам не бросает: иначе необработанный TypeError
-      // из этого обработчика заменил бы отказ стеком.
+      // Our own refusal gives its text; a foreign value (an error from the project TypeScript and
+      // so on) gives a text that does not throw itself: otherwise an unhandled TypeError
+      // from this handler would replace the refusal with a stack.
       const message = error instanceof JestGroupsError ? error.message : valueText(error);
-      console.error(`ОТКАЗ раннера групп ${tool}: ${message}`);
+      console.error(`FAILED: ${tool} group runner: ${message}`);
       process.exitCode = error instanceof JestGroupsError ? error.exitCode : EXIT_CODE.runner;
     },
   );

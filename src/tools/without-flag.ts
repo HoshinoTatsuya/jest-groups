@@ -1,9 +1,9 @@
 /**
- * Аргументы без флага `name` (camelCase, как его пишет jest) в любом
- * написании: `--name=v`, `--name v`, `--kebab-name=v`, `--kebab-name v`.
- * Нужен раннеру там, где флаг он ПЕРЕОПРЕДЕЛЯЕТ для групп (`--coverageThreshold`:
- * порог сверяет раннер по слитому покрытию), а дубль флага yargs отдал бы
- * jest массивом.
+ * The arguments without the flag `name` (camelCase, as jest writes it) in any
+ * spelling: `--name=v`, `--name v`, `--kebab-name=v`, `--kebab-name v`.
+ * The runner needs it where it OVERRIDES the flag for groups (`--coverageThreshold`:
+ * the runner checks the threshold over the merged coverage), and yargs would give a duplicate flag
+ * to jest as an array.
  */
 export const withoutFlag = (args: readonly string[], name: string): string[] => {
   const kebab = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);

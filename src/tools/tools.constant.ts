@@ -4,7 +4,7 @@ import { JEST_TOOL } from './jest.tool';
 import { PYTEST_TOOL } from './pytest.tool';
 import { VITEST_TOOL } from './vitest.tool';
 
-/** Адаптер по имени инструмента. */
+/** The adapter by tool name. */
 export const TOOLS: Readonly<Record<ToolName, ToolAdapter>> = {
   jest: JEST_TOOL,
   vitest: VITEST_TOOL,

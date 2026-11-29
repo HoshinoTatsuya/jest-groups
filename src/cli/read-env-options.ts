@@ -8,10 +8,10 @@ import type { MemoryBudget } from '../types/memory-budget.type';
 import type { RunGroupsOptions } from '../types/run-groups-options.type';
 
 /**
- * Настройки раннера из окружения — каждая в своих пределах (`ENV_LIMITS`):
- * за пределом — отказ. Потолок памяти группы и порог свободной памяти считаются от памяти,
- * доступной раннеру (`readMemoryBudget`: предел cgroup или физическая память), и потолок не
- * выше неё.
+ * The runner settings from the environment, each within its own limits (`ENV_LIMITS`):
+ * outside a limit, a refusal. The group memory ceiling and the free memory threshold are computed from the memory
+ * available to the runner (`readMemoryBudget`: the cgroup limit or the physical memory), and the ceiling is not
+ * above it.
  */
 export const readEnvOptions = (
   env: NodeJS.ProcessEnv,
@@ -24,10 +24,13 @@ export const readEnvOptions = (
   const read = (name: keyof typeof ENV_LIMITS, fallback: number): number =>
     readBoundedInt(env[name], fallback, name, ENV_LIMITS[name]);
   const totalMb = Math.floor(budget.bytes / MB);
-  const budgetName = budget.source === 'cgroup' ? 'предела памяти контейнера (cgroup)' : 'физической памяти';
+  const budgetName =
+    budget.source === 'cgroup' ? 'the container memory limit (cgroup)' : 'the physical memory';
   const maxRssMb = read(ENV_NAMES.MAX_RSS, Math.floor(totalMb * GROUP_DEFAULTS.MAX_RSS_SHARE));
   if (maxRssMb > totalMb) {
-    throw new Error(`${ENV_NAMES.MAX_RSS} — не больше ${budgetName} (${totalMb} МБ), получено ${maxRssMb}`);
+    throw new Error(
+      `${ENV_NAMES.MAX_RSS} must be no more than ${budgetName} (${totalMb} MB), got ${maxRssMb}`,
+    );
   }
   const machineMinFreeMb = Math.max(
     GROUP_DEFAULTS.MIN_FREE_FLOOR_MB,

@@ -6,15 +6,15 @@ import type { JestReport } from './types/jest-report.type';
 import type { ReportMeta } from './types/report-meta.type';
 
 /**
- * Проверка отчёта для `jest-assert-no-skipped`: прогон успешен (ни упавших
- * тестов, ни упавших сьютов), ни одного пропущенного теста и хотя бы один
- * выполненный. «Пропусков нет» неотличимо от «тестов не найдено», поэтому
- * пустой отчёт — отказ. Частичный отчёт раннера (`jestGroups.partial`:
- * возобновление, «только изменённое») — отказ без `allowPartial`: иначе
- * быстрый прогон выглядел бы проверкой всего набора; с ним пустой частичный
- * («изменённых спек нет») — не отказ.
+ * Checking a report for `jest-assert-no-skipped`: the run succeeded (neither failed
+ * tests nor failed suites), not a single skipped test and at least one
+ * executed. "No skipped tests" is indistinguishable from "no tests found", so
+ * an empty report is a failure. A partial runner report (`jestGroups.partial`:
+ * resuming, "changed only") is a failure without `allowPartial`: otherwise
+ * a quick run would look like a check of the whole suite; with it an empty partial one
+ * ("no changed specs") is not a failure.
  *
- * Коды: 0 — чисто, 1 — тесты, 2 — отчёт не прочитан (прогон не дошёл до отчёта).
+ * Codes: 0 clean, 1 tests, 2 the report was not read (the run did not get to the report).
  */
 export const checkReportFile = (
   path: string,
@@ -26,7 +26,9 @@ export const checkReportFile = (
   } catch (error) {
     return {
       exitCode: 2,
-      lines: [`ОТКАЗ: отчёт ${path} не прочитан: ${error instanceof Error ? error.message : String(error)}`],
+      lines: [
+        `FAILED: report ${path} could not be read: ${error instanceof Error ? error.message : String(error)}`,
+      ],
     };
   }
   const meta = report.jestGroups as ReportMeta | undefined;
@@ -35,27 +37,30 @@ export const checkReportFile = (
     return {
       exitCode: 1,
       lines: [
-        `ОТКАЗ: отчёт частичный (${partial}) — он не покрывает весь набор; ` +
-          'для быстрого прогона задайте --allow-partial явно',
+        `FAILED: the report is partial (${partial}): it does not cover the whole suite; ` +
+          'for a quick run pass --allow-partial explicitly',
       ],
     };
   }
   if ((report.numTotalTests ?? 0) === 0) {
     if (partial !== undefined && Array.isArray(report.testResults) && report.testResults.length === 0) {
-      return { exitCode: 0, lines: [`Частичный прогон (${partial}): выполнять было нечего`] };
+      return { exitCode: 0, lines: [`Partial run (${partial}): there was nothing to run`] };
     }
-    return { exitCode: 1, lines: ['ОТКАЗ: jest не нашёл ни одного теста'] };
+    return { exitCode: 1, lines: ['FAILED: jest did not find a single test'] };
   }
   const failures = findRunFailures(report);
   if (failures.length > 0) {
-    return { exitCode: 1, lines: ['ОТКАЗ: прогон не успешен', ...failures.map((line) => `  ${line}`)] };
+    return {
+      exitCode: 1,
+      lines: ['FAILED: the run did not succeed', ...failures.map((line) => `  ${line}`)],
+    };
   }
   const skipped = findSkippedTests(report);
   if (skipped.length > 0) {
     return {
       exitCode: 1,
-      lines: [`ОТКАЗ: пропущено тестов: ${skipped.length}`, ...skipped.map((line) => `  ${line}`)],
+      lines: [`FAILED: skipped tests: ${skipped.length}`, ...skipped.map((line) => `  ${line}`)],
     };
   }
-  return { exitCode: 0, lines: [`Пропущенных тестов нет, выполнено: ${report.numTotalTests}`] };
+  return { exitCode: 0, lines: [`No skipped tests, executed: ${report.numTotalTests}`] };
 };

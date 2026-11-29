@@ -1,18 +1,18 @@
 /**
- * Аргумент для строки `cmd.exe /d /s /c "…"`. Кавычки сами по себе cmd.exe не
- * защищают: `%VAR%` раскрывается и внутри них, `!VAR!` — при включённом
- * отложенном раскрытии, `&`/`|` за пределами пары кавычек рвут команду. Поэтому
- * сначала — правила разбора argv программой (обратные слэши перед кавычкой
- * удваиваются, кавычка экранируется `\\"`), затем кавычки вокруг, затем `^`
- * перед КАЖДЫМ метасимволом, включая сами кавычки. Обёртка `.cmd` (bin в
- * node_modules) передаёт аргументы дальше через `%*`, то есть cmd разбирает
- * строку второй раз — экранирование нужно двойное (`doubleEscape`).
+ * An argument for the string `cmd.exe /d /s /c "…"`. Quotes by themselves do not protect
+ * against cmd.exe: `%VAR%` is expanded inside them too, `!VAR!` with delayed
+ * expansion enabled, `&`/`|` outside a pair of quotes break the command. So
+ * first the argv parsing rules of a program (backslashes before a quote
+ * are doubled, a quote is escaped as `\\"`), then quotes around, then `^`
+ * before EVERY metacharacter, including the quotes themselves. The `.cmd` wrapper (bin in
+ * node_modules) passes the arguments on through `%*`, that is, cmd parses
+ * the string a second time: the escaping must be double (`doubleEscape`).
  *
- * Те же правила, что у широко используемого порта spawn для Windows; на
- * настоящем Windows не проверено — проверены выходные строки.
+ * The same rules as in a widely used spawn port for Windows; not checked on a
+ * real Windows: the output strings are checked.
  */
 export const quoteCmdArgument = (arg: string, doubleEscape: boolean): string => {
-  // Метасимволы cmd.exe: каждый экранируется `^`, иначе cmd разберёт его сам.
+  // cmd.exe metacharacters: each is escaped with `^`, otherwise cmd parses it itself.
   const CMD_META = /([()\][%!^"`<>&|;, *?])/g;
   let quoted = arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1');
   quoted = `"${quoted}"`.replace(CMD_META, '^$1');

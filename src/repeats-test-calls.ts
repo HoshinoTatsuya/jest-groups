@@ -1,19 +1,19 @@
 /**
- * Повторяет ли текст спеки вызов теста столько раз, сколько регулярка не сосчитает: таблица
- * `.each` или ЦИКЛ, внутри которого есть вызов теста (`for`, `for await`, `while`, `do`,
- * `forEach`/`map`/`flatMap`). Тело цикла — сбалансированные скобки после заголовка, а у цикла без
- * фигурных скобок — его оператор до `;` или конца строки.
+ * Whether the spec text repeats a test call more times than a regex would count: an
+ * `.each` table or a LOOP with a test call inside (`for`, `for await`, `while`, `do`,
+ * `forEach`/`map`/`flatMap`). The loop body is the balanced brackets after the header, and for a loop without
+ * braces its statement up to `;` or the end of the line.
  *
- * Прежде регулярка циклы не видела: `for (const n of cases()) it(...)` был «доказанным» одним
- * тестом, и файл на 7 тестов шёл в общую группу за 1. Но и «любой цикл в файле» — слишком
- * широко: `expect(rows.map(f))` внутри теста — не повтор теста, а с ним «не доказанным» стал бы
- * почти каждый файл JS-проекта, каждый на холодном кэше — своей группой.
+ * Previously the regex did not see loops: `for (const n of cases()) it(...)` was a "proven" single
+ * test, and a file with 7 tests went into a shared group as 1. But "any loop in the file" is too
+ * broad as well: `expect(rows.map(f))` inside a test is not a repeat of the test, and with it almost every
+ * file of a JS project would become "unproven", each one in its own group on a cold cache.
  */
 export const repeatsTestCalls = (text: string): boolean => {
   const TEST_CALL = /\b(?:[xf]?it|x?test)(?:\.\w+)*\s*\(/;
   const LOOP = /\.each\b|\bdo\s*\{|\bfor\s*(?:await\s*)?\(|\bwhile\s*\(|\.(?:forEach|map|flatMap)\s*\(/g;
   const OPEN: Readonly<Record<string, string>> = { '(': ')', '[': ']', '{': '}' };
-  /** Конец сбалансированной скобки, открытой в `start` (строки пропускаются); нет — конец текста. */
+  /** The end of a balanced bracket opened at `start` (strings are skipped); none gives the end of the text. */
   const closing = (start: number): number => {
     const stack: string[] = [];
     for (let index = start; index < text.length; index++) {
@@ -42,10 +42,10 @@ export const repeatsTestCalls = (text: string): boolean => {
     const opened = (match.index ?? 0) + match[0].length - 1;
     let body: string;
     if (match[0].startsWith('.') || text[opened] === '{') {
-      // forEach/map/flatMap(...) — тело в аргументах вызова; do { ... } — в фигурных скобках.
+      // forEach/map/flatMap(...): the body is in the call arguments; do { ... }: in braces.
       body = text.slice(opened, closing(opened) + 1);
     } else {
-      // for (...) / while (...): заголовок, затем блок или один оператор.
+      // for (...) / while (...): a header, then a block or a single statement.
       let next = closing(opened) + 1;
       while (next < text.length && /\s/.test(text[next] ?? '')) {
         next++;

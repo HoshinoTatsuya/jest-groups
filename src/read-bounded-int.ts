@@ -1,8 +1,8 @@
 /**
- * Целое в пределах `[min, max]` из переменной окружения; пусто — значение по
- * умолчанию. Мусор и значение за пределом — исключение: тихий откат к
- * умолчанию спрятал бы опечатку, а тихое «как попросили» — обход обещания
- * раннера (`JEST_GROUP_WORKERS=16`).
+ * An integer within `[min, max]` from an environment variable; empty means the
+ * default. Garbage and a value outside the limits throw: a silent fallback to the
+ * default would hide a typo, and a silent "as requested" would bypass the runner
+ * promise (`JEST_GROUP_WORKERS=16`).
  */
 export const readBoundedInt = (
   raw: string | undefined,
@@ -15,10 +15,10 @@ export const readBoundedInt = (
   }
   const value = Number(raw);
   if (!Number.isInteger(value)) {
-    throw new Error(`${name} — целое число, получено «${raw}»`);
+    throw new Error(`${name} must be an integer, got "${raw}"`);
   }
   if (value < limits.min || value > limits.max) {
-    throw new Error(`${name} — от ${limits.min} до ${limits.max}, получено ${value}`);
+    throw new Error(`${name} must be from ${limits.min} to ${limits.max}, got ${value}`);
   }
   return value;
 };

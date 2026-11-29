@@ -1,8 +1,8 @@
 import { realpathSync } from 'node:fs';
 
 /**
- * Пути — настоящие: каталог через симлинк (/var → /private/var на macOS) дал
- * бы относительные пути вида ../../.. и чужие ключи кэша.
+ * Paths are real: a directory through a symlink (/var → /private/var on macOS) would
+ * give relative paths like ../../.. and foreign cache keys.
  */
 export const realPath = (path: string): string => {
   try {

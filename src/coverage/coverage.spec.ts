@@ -5,14 +5,14 @@ import { checkCoverageThreshold } from './check-coverage-threshold';
 import { coveragePercent } from './coverage-percent';
 import { summarizeCoverage } from './summarize-coverage';
 
-/** istanbul той версии, что считает покрытие jest: эталон, с которым сверяется своя сводка. */
+/** istanbul of the version that computes jest coverage: the reference our own summary is checked against. */
 const istanbul = createRequire(require.resolve('jest'))('istanbul-lib-coverage') as {
   createFileCoverage: (data: unknown) => {
     toSummary: () => { data: Record<string, { total: number; covered: number; pct: number }> };
   };
 };
 
-/** Покрытие файла: операторы на строках `lines` со счётчиками `hits`, функции и ветви. */
+/** File coverage: statements on the lines `lines` with the counters `hits`, functions and branches. */
 const file = (
   path: string,
   lines: number[],
@@ -51,8 +51,8 @@ const file = (
   b: Object.fromEntries(branches.map((arms, id) => [String(id), arms])),
 });
 
-describe('summarizeCoverage — то же, что istanbul', () => {
-  it('строка покрыта, если покрыт хоть один её оператор; ветви — по исходам', () => {
+describe('summarizeCoverage: the same as istanbul', () => {
+  it('a line is covered if at least one of its statements is covered; branches by outcomes', () => {
     const coverage = file('/p/a.ts', [1, 1, 2, 3], [1, 0, 0, 1], [1, 0], [[1, 0], [0]]);
     expect(summarizeCoverage(coverage)).toEqual({
       lines: { total: 3, covered: 2, pct: 66.66 },
@@ -62,7 +62,7 @@ describe('summarizeCoverage — то же, что istanbul', () => {
     });
   });
 
-  it('совпадает с istanbul на наборе случайных покрытий (детерминированный генератор)', () => {
+  it('matches istanbul on a set of random coverages (a deterministic generator)', () => {
     let seed = 7;
     const next = (limit: number): number => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;
@@ -91,7 +91,7 @@ describe('summarizeCoverage — то же, что istanbul', () => {
     }
   });
 
-  it('процент — отсечение до сотых, пустая метрика — 100', () => {
+  it('the percentage is truncated to hundredths, an empty metric is 100', () => {
     expect([
       coveragePercent(2, 3),
       coveragePercent(1, 3),
@@ -101,7 +101,7 @@ describe('summarizeCoverage — то же, что istanbul', () => {
   });
 });
 
-describe('checkCoverageThreshold — семантика и текст jest 30 (до 30.4)', () => {
+describe('checkCoverageThreshold: the semantics and text of jest 30 (before 30.4)', () => {
   const JEST_30_2 = '30.2.0';
   const coverage = {
     '/p/src/a.ts': file('/p/src/a.ts', [1, 2], [1, 1]),
@@ -109,24 +109,24 @@ describe('checkCoverageThreshold — семантика и текст jest 30 (�
     '/p/lib/c.ts': file('/p/lib/c.ts', [1, 2, 3, 4], [0, 0, 0, 1]),
   };
 
-  it('global по сумме файлов: 4 из 8 строк — 50 %', () => {
+  it('global by the sum of files: 4 of 8 lines gives 50 %', () => {
     expect(
       checkCoverageThreshold(coverage, { global: { lines: 60, statements: 50 } }, '/p', JEST_30_2),
     ).toEqual(['Jest: "global" coverage threshold for lines (60%) not met: 50%']);
   });
 
-  it('порог выполнен — пусто', () => {
+  it('the threshold is met: empty', () => {
     expect(checkCoverageThreshold(coverage, { global: { lines: 50 } }, '/p', JEST_30_2)).toEqual([]);
   });
 
-  it('отрицательный порог — потолок непокрытых', () => {
+  it('a negative threshold is a ceiling of uncovered items', () => {
     expect(checkCoverageThreshold(coverage, { global: { statements: -3 } }, '/p', JEST_30_2)).toEqual([
       'Jest: Uncovered count for statements (4) exceeds global threshold (3)',
     ]);
     expect(checkCoverageThreshold(coverage, { global: { statements: -4 } }, '/p', JEST_30_2)).toEqual([]);
   });
 
-  it('путь каталога — сумма его файлов; попавшие в путь в global не считаются', () => {
+  it('a directory path is the sum of its files; those matched by the path are not counted in global', () => {
     expect(
       checkCoverageThreshold(coverage, { global: { lines: 75 }, './src/': { lines: 80 } }, '/p', JEST_30_2),
     ).toEqual([
@@ -135,13 +135,13 @@ describe('checkCoverageThreshold — семантика и текст jest 30 (�
     ]);
   });
 
-  it('glob — порог КАЖДОМУ файлу, имя в тексте — путь файла', () => {
+  it('a glob is a threshold for EACH file, the name in the text is the file path', () => {
     expect(checkCoverageThreshold(coverage, { './src/*.ts': { lines: 100 } }, '/p', JEST_30_2)).toEqual([
       'Jest: "/p/src/b.ts" coverage threshold for lines (100%) not met: 50%',
     ]);
   });
 
-  it('путь без данных — «not found»; порядок метрик как у jest', () => {
+  it('a path without data gives "not found"; the order of metrics is as in jest', () => {
     expect(
       checkCoverageThreshold(
         coverage,
@@ -160,7 +160,7 @@ describe('checkCoverageThreshold — семантика и текст jest 30 (�
   });
 });
 
-describe('текст процентного порога — по версии jest проекта', () => {
+describe('the percent threshold text depends on the project jest version', () => {
   const coverage = { '/p/src/b.ts': file('/p/src/b.ts', [1, 2], [1, 0]) };
   const OLD = 'Jest: "global" coverage threshold for lines (60%) not met: 50%';
   const NEW = 'Jest: Coverage for lines (50%) does not meet "global" threshold (60%)';
@@ -169,18 +169,18 @@ describe('текст процентного порога — по версии j
     ['29.7.0', OLD],
     ['30.2.0', OLD],
     ['30.3.0', OLD],
-    // jest 30.4.0 сменил текст (@jest/reporters 30.3.0 → 30.4.0, CoverageReporter._checkThreshold).
+    // jest 30.4.0 changed the text (@jest/reporters 30.3.0 → 30.4.0, CoverageReporter._checkThreshold).
     ['30.4.0', NEW],
     ['30.5.2', NEW],
     ['31.0.0-alpha.1', NEW],
-    // Версии нет или она не разобрана — текст новейшего jest.
+    // No version or it is not parsed: the text of the newest jest.
     [null, NEW],
     ['x.y', NEW],
   ])('%s → %s', (version, text) => {
     expect(checkCoverageThreshold(coverage, { global: { lines: 60 } }, '/p', version)).toEqual([text]);
   });
 
-  it('потолок непокрытых и «не найдено» — один текст во всех версиях', () => {
+  it('the uncovered ceiling and "not found" have one text in all versions', () => {
     const wide = { ...coverage, '/p/lib/c.ts': file('/p/lib/c.ts', [1, 2, 3, 4], [0, 0, 0, 1]) };
     for (const version of ['30.2.0', '30.5.2', null]) {
       expect(

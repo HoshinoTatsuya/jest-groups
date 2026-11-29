@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { cacheKey } from '../cache/cache-key';
 import { CACHE_DIR_SEGMENTS } from '../constants/cache-file.constant';
 
-/** Факты кэша команды `command` в проекте `root`: файл → число тестов (нет кэша — пусто). */
+/** The cache facts of the command `command` in the project `root`: file → number of tests (no cache gives empty). */
 export const readCacheTests = (root: string, command: readonly string[]): Record<string, number> => {
   try {
     const cache = JSON.parse(

@@ -1,4 +1,4 @@
-/** Форма плана `--plan-only`: потолок — целое > 0, числа тестов — целые ≥ 0. */
+/** The `--plan-only` plan shape: the ceiling is an integer > 0, test counts are integers ≥ 0. */
 export const isPlan = (value: unknown): value is { max: number; counts: Record<string, number> } => {
   if (typeof value !== 'object' || value === null) {
     return false;

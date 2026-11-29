@@ -3,7 +3,7 @@ import { mergeShardReports } from './merge-shard-reports';
 import type { JestReport } from './types/jest-report.type';
 import type { ReportMeta } from './types/report-meta.type';
 
-/** Отчёт шарда в форме, которую пишет раннер: тесты по файлу, пометка шарда с планом и файлами. */
+/** A shard report in the shape the runner writes: tests per file, a shard mark with the plan and the files. */
 const shard = (
   index: number,
   count: number,
@@ -39,15 +39,15 @@ const refusal = (run: () => unknown): string => {
     expect(error).toBeInstanceOf(JestGroupsError);
     return (error as JestGroupsError).message;
   }
-  throw new Error('склейка не отказала');
+  throw new Error('the merge did not refuse');
 };
 
 describe('mergeShardReports', () => {
-  it('все шарды одной раскладки — отчёт всего набора: не частичный, тесты и группы сложены', () => {
+  it('all shards of one layout: a report of the whole suite: not partial, tests and groups added up', () => {
     const merged = mergeShardReports([shard(2, 2, ['b.spec.ts']), shard(1, 2, ['a.spec.ts', 'c.spec.ts'])]);
     expect(merged.jestGroups).toEqual({ tool: 'jest', groups: 2, shards: 2 });
     expect(merged.numTotalTests).toBe(3);
-    // Порядок отчётов — по номеру шарда, а не по порядку аргументов.
+    // The report order is by the shard number, not by the argument order.
     expect((merged.testResults ?? []).map((suite) => suite.name)).toEqual([
       '/repo/a.spec.ts',
       '/repo/c.spec.ts',
@@ -55,13 +55,13 @@ describe('mergeShardReports', () => {
     ]);
   });
 
-  it('нет шарда — отказ с его номером: пропавшая машина CI не выглядит чистым прогоном', () => {
+  it('a missing shard: refused with its number: a missing CI machine does not look like a clean run', () => {
     expect(
       refusal(() => mergeShardReports([shard(1, 3, ['a.spec.ts']), shard(3, 3, ['c.spec.ts'])])),
-    ).toContain('нет отчётов шардов 2/3');
+    ).toContain('no reports of shards 2/3');
   });
 
-  it('шард дважды — отказ', () => {
+  it('a shard twice: refused', () => {
     expect(
       refusal(() =>
         mergeShardReports([
@@ -70,20 +70,20 @@ describe('mergeShardReports', () => {
           shard(2, 2, ['b.spec.ts']),
         ]),
       ),
-    ).toContain('шард задан дважды: 1/2');
+    ).toContain('a shard is given twice: 1/2');
   });
 
   it.each([
-    ['другой план', { plan: 'p2' }, 'план p2 ≠ p1'],
-    ['другой инструмент', { tool: 'vitest' }, 'инструмент vitest ≠ jest'],
-    ['другие причины частичности', { partial: 'changed-since main, shard 2/2' }, 'причины частичности'],
-  ])('%s — шарды разных прогонов, отказ', (_, meta, message) => {
+    ['another plan', { plan: 'p2' }, 'plan p2 ≠ p1'],
+    ['another tool', { tool: 'vitest' }, 'tool vitest ≠ jest'],
+    ['other partiality reasons', { partial: 'changed-since main, shard 2/2' }, 'partiality reasons'],
+  ])('%s: shards of different runs, refused', (_, meta, message) => {
     expect(
       refusal(() => mergeShardReports([shard(1, 2, ['a.spec.ts']), shard(2, 2, ['b.spec.ts'], meta)])),
     ).toContain(message);
   });
 
-  it('разное число шардов — отказ', () => {
+  it('a different number of shards: refused', () => {
     expect(
       refusal(() =>
         mergeShardReports([
@@ -91,18 +91,18 @@ describe('mergeShardReports', () => {
           shard(2, 3, ['b.spec.ts'], { shard: '2/3', partial: 'shard 2/3' }),
         ]),
       ),
-    ).toContain('шардов 3 ≠ 2');
+    ).toContain('shards 3 ≠ 2');
   });
 
-  it('файл в двух шардах — отказ с файлом', () => {
+  it('a file in two shards: refused with the file', () => {
     expect(
       refusal(() =>
         mergeShardReports([shard(1, 2, ['a.spec.ts', 'x.spec.ts']), shard(2, 2, ['b.spec.ts', 'x.spec.ts'])]),
       ),
-    ).toContain('x.spec.ts (shard-1.json и shard-2.json)');
+    ).toContain('x.spec.ts (shard-1.json and shard-2.json)');
   });
 
-  it('общая причина частичности, кроме шарда, остаётся в склеенном отчёте', () => {
+  it('a shared partiality reason other than the shard stays in the merged report', () => {
     const merged = mergeShardReports([
       shard(1, 2, ['a.spec.ts'], { partial: 'changed-since main, shard 1/2' }),
       shard(2, 2, ['b.spec.ts'], { partial: 'changed-since main, shard 2/2' }),
@@ -110,17 +110,17 @@ describe('mergeShardReports', () => {
     expect(merged.jestGroups).toEqual({ tool: 'jest', groups: 2, shards: 2, partial: 'changed-since main' });
   });
 
-  it('не отчёт шарда, отчёт без плана (старая версия) и пустой список — отказ', () => {
+  it('not a shard report, a report without a plan (an old version) and an empty list: refused', () => {
     const plain = {
       path: 'plain.json',
       report: { success: true, testResults: [], jestGroups: { tool: 'jest', groups: 1 } },
     };
-    expect(refusal(() => mergeShardReports([plain as never]))).toContain('не отчёт шарда');
+    expect(refusal(() => mergeShardReports([plain as never]))).toContain('not a shard report');
     const old = shard(1, 1, ['a.spec.ts']);
     const { plan: _plan, files: _files, ...rest } = old.report.jestGroups as ReportMeta;
     expect(
       refusal(() => mergeShardReports([{ ...old, report: { ...old.report, jestGroups: rest } }])),
-    ).toContain('до 0.9.0');
-    expect(refusal(() => mergeShardReports([]))).toContain('склеивать нечего');
+    ).toContain('before 0.9.0');
+    expect(refusal(() => mergeShardReports([]))).toContain('nothing to merge');
   });
 });

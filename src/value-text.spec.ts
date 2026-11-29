@@ -1,12 +1,12 @@
 import { valueText } from './value-text';
 
-/** `valueText` — текст любого брошенного значения без собственного броска. */
+/** `valueText` is the text of any thrown value without a throw of its own. */
 describe('valueText', () => {
-  it('значение без прототипа — тег объекта', () => {
+  it('a value without a prototype: the object tag', () => {
     expect(valueText(Object.create(null))).toBe('[object Object]');
   });
 
-  it('бросающий toString — тег объекта', () => {
+  it('a throwing toString: the object tag', () => {
     const value = {
       toString: (): string => {
         throw new Error('toString');
@@ -15,31 +15,31 @@ describe('valueText', () => {
     expect(valueText(value)).toBe('[object Object]');
   });
 
-  it('бросающий Symbol.toPrimitive — строковый message, если он есть', () => {
+  it('a throwing Symbol.toPrimitive: the string message, if there is one', () => {
     const value = {
-      message: 'исходный отказ',
+      message: 'the original failure',
       [Symbol.toPrimitive]: (): string => {
         throw new Error('toPrimitive');
       },
     };
-    expect(valueText(value)).toBe('исходный отказ');
+    expect(valueText(value)).toBe('the original failure');
   });
 
-  it('ошибка с бросающим геттером message — константа, а не бросок', () => {
+  it('an error with a throwing message getter: a constant, not a throw', () => {
     const error = new Error('x');
     Object.defineProperty(error, 'message', {
       get: (): string => {
         throw new Error('getter');
       },
     });
-    expect(valueText(error)).toBe('[значение без текста]');
+    expect(valueText(error)).toBe('[a value without text]');
   });
 
-  it('обычная ошибка — «Имя: сообщение»', () => {
-    expect(valueText(new TypeError('сломано'))).toBe('TypeError: сломано');
+  it('an ordinary error: "Name: message"', () => {
+    expect(valueText(new TypeError('broken'))).toBe('TypeError: broken');
   });
 
-  it('строка и undefined — как String()', () => {
+  it('a string and undefined: as String()', () => {
     expect(valueText('SIGTERM')).toBe('SIGTERM');
     expect(valueText(undefined)).toBe('undefined');
   });

@@ -3,15 +3,15 @@ import { totalmem } from 'node:os';
 import type { MemoryBudget } from '../types/memory-budget.type';
 
 /**
- * Сколько памяти есть у раннера и его групп: предел cgroup, если он задан и меньше физической
- * памяти машины, иначе вся физическая память. От этого числа считаются потолок памяти группы
- * и порог свободной памяти по умолчанию.
+ * How much memory the runner and its groups have: the cgroup limit if it is set and smaller than the machine
+ * physical memory, otherwise all the physical memory. The group memory ceiling
+ * and the default free memory threshold are computed from this number.
  *
- * Без предела cgroup контейнер с 4 ГБ на хосте с 64 ГБ получал потолок группы 32 ГБ (половина
- * `os.totalmem()`, а это память хоста) — ядро убивало контейнер по OOM задолго до потолка, — и
- * порог свободной памяти 6,4 ГБ, которого в контейнере не бывает никогда: раннер ждал бы нормы
- * машины до отказа «машина перегружена». `process.constrainedMemory()` возвращает 0, когда
- * предела нет, и огромное число, когда cgroup разрешает «max»: оба случая — «предела нет».
+ * Without the cgroup limit a container with 4 GB on a 64 GB host got a group ceiling of 32 GB (half of
+ * `os.totalmem()`, and that is the host memory): the kernel killed the container by OOM long before the ceiling, and
+ * a free memory threshold of 6.4 GB, which never happens in the container: the runner would wait for the machine
+ * to be normal until the "machine overloaded" failure. `process.constrainedMemory()` returns 0 when
+ * there is no limit, and a huge number when the cgroup allows "max": both cases mean "no limit".
  */
 export const readMemoryBudget = (
   total: number = totalmem(),

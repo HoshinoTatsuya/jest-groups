@@ -19,10 +19,10 @@ import type { ReportMeta } from '../types/report-meta.type';
 import { valueText } from '../value-text';
 
 /**
- * CLI `jest-groups-merge`: склейка отчётов шардов CI в отчёт всего набора (`mergeShardReports`),
- * по желанию — JUnit и покрытие шардов jest с порогом проекта по слитому. Прежние отчёт, JUnit и
- * покрытие удаляются до работы: отказ не оставит устаревший зелёный отчёт для
- * `jest-assert-no-skipped`. Коды: 0 — склеено, 1 — порог покрытия не выполнен, 2 — отказ.
+ * The `jest-groups-merge` CLI: merging the reports of CI shards into a report of the whole suite (`mergeShardReports`),
+ * optionally JUnit and the coverage of jest shards with the project threshold over the merged one. The previous report, JUnit and
+ * coverage are removed before the work: a failure will not leave a stale green report for
+ * `jest-assert-no-skipped`. Codes: 0 merged, 1 the coverage threshold is not met, 2 a failure.
  */
 export const runMergeCli = (
   argv: readonly string[],
@@ -30,9 +30,9 @@ export const runMergeCli = (
   log: (line: string) => void = (line) => console.log(line),
 ): Promise<number> => {
   const USAGE =
-    'использование: jest-groups-merge --out <отчёт.json> [--junit <отчёт.xml>] ' +
-    '[--merge-coverage <coverage-final.json> --coverage <покрытие шарда>…] <отчёт шарда>… ' +
-    '[-- <команда jest>, нужна с --merge-coverage: из неё читается порог]';
+    'usage: jest-groups-merge --out <report.json> [--junit <report.xml>] ' +
+    '[--merge-coverage <coverage-final.json> --coverage <shard coverage>…] <shard report>… ' +
+    '[-- <jest command>, required with --merge-coverage: the threshold is read from it]';
   const main = async (): Promise<number> => {
     const separator = argv.indexOf('--');
     const own = separator < 0 ? argv : argv.slice(0, separator);
@@ -45,7 +45,7 @@ export const runMergeCli = (
       if (['--out', '--junit', '--merge-coverage', '--coverage'].includes(flag)) {
         const value = own[++index];
         if (value === undefined || value === '' || value.startsWith('--')) {
-          throw new JestGroupsError(`${flag} без значения; ${USAGE}`);
+          throw new JestGroupsError(`${flag} without a value; ${USAGE}`);
         }
         if (flag === '--coverage') {
           coverageInputs.push(value);
@@ -53,14 +53,14 @@ export const runMergeCli = (
           valued.set(flag, value);
         }
       } else if (flag.startsWith('-')) {
-        throw new JestGroupsError(`неизвестный флаг «${flag}»; ${USAGE}`);
+        throw new JestGroupsError(`unknown flag "${flag}"; ${USAGE}`);
       } else {
         reports.push(flag);
       }
     }
     const out = valued.get('--out');
     if (out === undefined) {
-      throw new JestGroupsError(`не задан --out <отчёт.json>; ${USAGE}`);
+      throw new JestGroupsError(`--out <report.json> is not set; ${USAGE}`);
     }
     const junitTo = valued.get('--junit');
     const mergeCoverageTo = valued.get('--merge-coverage');
@@ -70,15 +70,15 @@ export const runMergeCli = (
       }
     }
     if (mergeCoverageTo === undefined && coverageInputs.length > 0) {
-      throw new JestGroupsError(`--coverage без --merge-coverage; ${USAGE}`);
+      throw new JestGroupsError(`--coverage without --merge-coverage; ${USAGE}`);
     }
     const inputs = reports.map((path) => {
       const read = readJsonFile<JestReport>(path);
       if (read.kind === JSON_FILE_READ.missing) {
-        throw new JestGroupsError(`отчёт шарда ${path} не найден`);
+        throw new JestGroupsError(`shard report ${path} not found`);
       }
       if (read.kind === JSON_FILE_READ.invalid) {
-        throw new JestGroupsError(`отчёт шарда ${path} не прочитан: ${read.reason}`);
+        throw new JestGroupsError(`shard report ${path} could not be read: ${read.reason}`);
       }
       return { path, report: read.value };
     });
@@ -89,7 +89,7 @@ export const runMergeCli = (
     if (mergeCoverageTo !== undefined) {
       if (meta.tool !== 'jest') {
         throw new JestGroupsError(
-          `склейка покрытия шардов — только jest: пороги ${meta.tool} сверяет сам ${meta.tool} своим слиянием`,
+          `merging shard coverage is jest only: ${meta.tool} checks its thresholds itself with its own merge`,
         );
       }
       const repeatedCoverage = coverageInputs.filter(
@@ -97,27 +97,27 @@ export const runMergeCli = (
       );
       if (repeatedCoverage.length > 0) {
         throw new JestGroupsError(
-          `покрытие шарда задано дважды: ${repeatedCoverage.join(', ')} — вместо покрытия другого шарда? ` +
-            'Слитое было бы частью набора',
+          `shard coverage given twice: ${repeatedCoverage.join(', ')}; instead of the coverage of another shard? ` +
+            'The merged one would be a part of the suite',
         );
       }
       if (coverageInputs.length !== inputs.length) {
         throw new JestGroupsError(
-          `покрытий шардов ${coverageInputs.length}, отчётов ${inputs.length} — у каждого шарда своё ` +
-            '(--merge-coverage шарда); без одного слитое покрытие было бы частью набора',
+          `shard coverages ${coverageInputs.length}, reports ${inputs.length}: every shard has its own ` +
+            '(the shard --merge-coverage); without one the merged coverage would be a part of the suite',
         );
       }
       const [executable, ...args] = command;
       if (executable === undefined) {
         throw new JestGroupsError(
-          `с --merge-coverage нужна команда jest после «--»: из её --showConfig читается порог; ${USAGE}`,
+          `with --merge-coverage a jest command after "--" is required: the threshold is read from its --showConfig; ${USAGE}`,
         );
       }
       const coverages = coverageInputs.map((path) => {
         const read = readJsonFile<Record<string, FileCoverage>>(path);
         if (read.kind !== JSON_FILE_READ.ok) {
           throw new JestGroupsError(
-            `покрытие шарда ${path} ${read.kind === JSON_FILE_READ.missing ? 'не найдено' : `не прочитано: ${read.reason}`}`,
+            `shard coverage ${path} ${read.kind === JSON_FILE_READ.missing ? 'not found' : `could not be read: ${read.reason}`}`,
           );
         }
         return read.value;
@@ -127,14 +127,16 @@ export const runMergeCli = (
       const config = shown.status === 0 ? parseShowConfigOutput(shown.stdout) : null;
       if (config === null) {
         throw new JestGroupsError(
-          `порог покрытия не прочитан: «${command.join(' ')} --showConfig» не дал конфига`,
+          `the coverage threshold could not be read: "${command.join(' ')} --showConfig" gave no config`,
         );
       }
       writeAtomically(resolve(mergeCoverageTo), JSON.stringify(coverage));
       if (config.coverageThreshold === null) {
-        log('[склейка шардов] порога покрытия в конфиге нет — сверять нечего');
+        log('[shard merge] there is no coverage threshold in the config: nothing to check');
       } else if (meta.partial !== undefined) {
-        log(`[склейка шардов] порог покрытия не сверяется: склеенный отчёт частичный (${meta.partial})`);
+        log(
+          `[shard merge] the coverage threshold is not checked: the merged report is partial (${meta.partial})`,
+        );
       } else {
         thresholdErrors = checkCoverageThreshold(
           coverage,
@@ -144,7 +146,7 @@ export const runMergeCli = (
         );
       }
     } else if (command.length > 0) {
-      throw new JestGroupsError(`команда после «--» нужна только с --merge-coverage; ${USAGE}`);
+      throw new JestGroupsError(`a command after "--" is needed only with --merge-coverage; ${USAGE}`);
     }
 
     writeAtomically(resolve(out), JSON.stringify(merged));
@@ -152,8 +154,8 @@ export const runMergeCli = (
       writeAtomically(resolve(junitTo), toJunitXml(merged, process.cwd()));
     }
     log(
-      `[склейка шардов] шардов ${meta.shards}, групп ${meta.groups}, тестов ${merged.numTotalTests ?? 0}` +
-        (meta.partial === undefined ? '' : ` — частичный: ${meta.partial}`),
+      `[shard merge] shards ${meta.shards}, groups ${meta.groups}, tests ${merged.numTotalTests ?? 0}` +
+        (meta.partial === undefined ? '' : `, partial: ${meta.partial}`),
     );
     if (thresholdErrors.length > 0) {
       for (const line of thresholdErrors) {
@@ -165,7 +167,7 @@ export const runMergeCli = (
   };
   return main().catch((error: unknown) => {
     const message = error instanceof JestGroupsError ? error.message : valueText(error);
-    console.error(`ОТКАЗ склейки шардов: ${message}`);
+    console.error(`FAILED: shard merge: ${message}`);
     return error instanceof JestGroupsError ? error.exitCode : EXIT_CODE.runner;
   });
 };

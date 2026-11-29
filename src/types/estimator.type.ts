@@ -1,6 +1,6 @@
 /**
- * Чем получена оценка по тексту: AST (JS API TypeScript любой линии) или
- * регулярка. Числа разных оценщиков на одном файле несравнимы: регулярка не
- * видит таблиц, и пара «факт / оценка» одного калибровала бы другой.
+ * What the text estimate was obtained with: the AST (the TypeScript JS API of any line) or
+ * the regex. The numbers of different estimators on one file are not comparable: the regex does not
+ * see tables, and a "fact / estimate" pair of one would calibrate the other.
  */
 export type Estimator = 'ast' | 'regex';

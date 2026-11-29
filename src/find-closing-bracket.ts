@@ -1,7 +1,7 @@
 /**
- * Позиция `]` или `}`, закрывающей массив или объект с открывающей скобкой в
- * позиции `start`, с учётом строк JSON (скобка внутри пути —
- * `app/[id]/page.spec.ts` — не считается). `-1` — не закрыт.
+ * The position of the `]` or `}` that closes an array or an object with the opening bracket at
+ * position `start`, taking JSON strings into account (a bracket inside a path,
+ * `app/[id]/page.spec.ts`, does not count). `-1` means not closed.
  */
 export const findClosingBracket = (text: string, start: number): number => {
   let depth = 0;

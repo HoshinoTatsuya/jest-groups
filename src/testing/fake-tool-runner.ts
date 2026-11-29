@@ -5,34 +5,34 @@ import type { ProcessResult, ProcessRunner } from '../types/process-runner.type'
 import type { RunProcessOptions } from '../types/run-process-options.type';
 
 /**
- * Поддельный jest В ПРОЦЕССЕ спеки — порт `ProcessRunner` для `runGroups`:
- * отдаёт выборку, конфиг (`--showConfig`) и пишет отчёт группы по заданным
- * числам тестов. Каждый вызов записан (аргументы и ограничения), так что
- * проверяется и то, ЧТО раннер передал процессу.
+ * A fake jest IN THE spec PROCESS: the `ProcessRunner` port for `runGroups`:
+ * it gives the selection, the config (`--showConfig`) and writes the group report by the given
+ * test numbers. Every call is recorded (the arguments and the limits), so
+ * WHAT the runner passed to the process is checked too.
  */
 export class FakeToolRunner {
   public readonly calls: { args: readonly string[]; options: RunProcessOptions | undefined }[] = [];
-  /** Число тестов на файл (абсолютный путь). */
+  /** The number of tests per file (an absolute path). */
   public counts: Record<string, number> = {};
   public projects = 1;
   public threshold: unknown;
-  /** Версия jest в `--showConfig`; undefined — поля нет (обёртка без версии). */
+  /** The jest version in `--showConfig`; undefined means no field (a wrapper without a version). */
   public version: string | undefined;
-  /** Файл → код выхода группы, в которой он есть. */
+  /** File → the exit code of the group it is in. */
   public failing = new Set<string>();
-  /** Исход процесса группы по номеру вызова группы (с 1). */
+  /** The group process outcome by the group call number (from 1). */
   public outcomes = new Map<number, ProcessResult['outcome']>();
-  /** Файл → сколько раз он попадает в отчёт своей группы (проекты). */
+  /** File → how many times it appears in the report of its group (projects). */
   public copies: Record<string, number> = {};
-  /** Файлы, которые отчёт группы добавляет сверх своих путей. */
+  /** Files the group report adds beyond its own paths. */
   public extra: string[] = [];
-  /** Покрытие группы: файл исходника → счётчик операторов. */
+  /** The group coverage: source file → statement counter. */
   public coverageOf: ((files: readonly string[]) => Record<string, unknown>) | null = null;
   public reportExtra: Record<string, unknown> = {};
   public leftovers = false;
   private groupCalls = 0;
 
-  /** Забыть вызовы: следующий запуск группы снова первый (для `outcomes`). */
+  /** Forget the calls: the next group run is the first again (for `outcomes`). */
   public reset(): void {
     this.calls.length = 0;
     this.groupCalls = 0;
@@ -47,7 +47,7 @@ export class FakeToolRunner {
   public readonly run: ProcessRunner = async (_executable, args, _mode, options) => {
     this.calls.push({ args, options });
     if (args.includes('--listTests')) {
-      return { status: 0, stdout: `шум\n${JSON.stringify(Object.keys(this.counts))}\n` };
+      return { status: 0, stdout: `noise\n${JSON.stringify(Object.keys(this.counts))}\n` };
     }
     if (args.includes('--showConfig')) {
       return {

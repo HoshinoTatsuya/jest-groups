@@ -18,25 +18,25 @@ import { readCacheTests } from '../testing/read-cache-tests';
 import { RunnerSandbox } from '../testing/runner-sandbox';
 
 /**
- * Раннер групп jest (bin jest-groups) — то, на чём держится
- * обещание хука «не больше 300 тестов за раз, группы по очереди»: один jest на
- * весь набор клал ноутбук разработчика (09.11.2026). Что хук зовёт раннер,
- * держит гейт проекта; здесь — что раннер делает обещанное.
+ * The jest group runner (the jest-groups bin) is what the hook promise
+ * "no more than 300 tests at a time, groups one after another" rests on: one jest for
+ * the whole suite brought a developer laptop down (09.11.2026). That the hook calls the runner
+ * is held by the project gate; here, that the runner does what it promised.
  *
- * Раннер гоняется по-настоящему, но вместо jest — поддельная команда: она
- * отдаёт выборку на `--listTests`, пишет журнал вызовов и отчёт в форме
- * `jest --json` с заданным числом тестов на файл. Так проверяются группы,
- * порядок, воркеры, слияние отчётов и отказы без запуска набора.
+ * The runner runs for real, but instead of jest there is a fake command: it
+ * gives the selection on `--listTests`, writes a call log and a report in the
+ * `jest --json` shape with a given number of tests per file. This way groups,
+ * order, workers, report merging and refusals are checked without running a suite.
  */
 
 /**
- * Проверяется СОБРАННЫЙ CLI — тот файл, который уезжает в пакет. `pnpm test`
- * собирает пакет перед прогоном; без сборки спека падает с объяснением, а не
- * проверяет устаревший dist.
+ * The BUILT CLI is checked: the file that goes into the package. `pnpm test`
+ * builds the package before the run; without a build the spec fails with an explanation instead of
+ * checking a stale dist.
  */
 const RUNNER = join(__dirname, '..', '..', 'dist', 'bin', 'jest-groups.js');
 if (!existsSync(RUNNER)) {
-  throw new Error(`нет ${RUNNER}: сначала pnpm run build`);
+  throw new Error(`no ${RUNNER}: run pnpm run build first`);
 }
 
 type Run = {
@@ -48,7 +48,7 @@ type Run = {
   cache: Record<string, number>;
 };
 
-describe('jest-groups CLI: потолок групп и очерёдность', () => {
+describe('jest-groups CLI: the group ceiling and the order', () => {
   let work = '';
   beforeEach(() => {
     work = realpathSync(mkdtempSync(join(tmpdir(), 'jest-groups-spec-')));
@@ -57,7 +57,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     rmSync(work, { recursive: true, force: true });
   });
 
-  /** Запуск раннера в каталоге work; числа тестов известны раннеру из кэша. */
+  /** Running the runner in the work directory; the test numbers are known to the runner from the cache. */
   const run = (
     counts: Record<string, number>,
     env: Record<string, string> = {},
@@ -67,8 +67,8 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     afterCache: () => void = () => undefined,
   ): Run => {
     const absolute = Object.fromEntries(Object.entries(counts).map(([file, n]) => [join(work, file), n]));
-    // Файлы создаются, но не переписываются: отпечаток (mtime, размер) — то,
-    // по чему раннер решает, свеж ли факт кэша.
+    // Files are created but not rewritten: the fingerprint (mtime, size) is what
+    // the runner uses to decide whether a cache fact is fresh.
     for (const file of Object.keys(absolute)) {
       if (!existsSync(file)) {
         writeFileSync(file, '');
@@ -142,7 +142,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
       .filter((call) => call.event === 'start')
       .map((call) => (call.files ?? []).map((file) => file.slice(work.length + 1)));
 
-  it('отчёт одного шарда jest-assert-no-skipped не примет за весь набор; --allow-partial и шард 1/1 — примет', () => {
+  it('jest-assert-no-skipped will not accept the report of one shard as the whole suite; --allow-partial and shard 1/1 it will', () => {
     const ASSERT = join(__dirname, '..', '..', 'dist', 'bin', 'jest-assert-no-skipped.js');
     const assert = (...args: string[]) =>
       spawnSync(process.execPath, [ASSERT, ...args, join(work, 'merged.json')], { encoding: 'utf8' });
@@ -153,7 +153,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     expect(shard.report?.numTotalTests).toBe(3);
     const rejected = assert();
     expect(rejected.status).toBe(1);
-    expect(rejected.stderr).toContain('отчёт частичный (shard 1/2)');
+    expect(rejected.stderr).toContain('the report is partial (shard 1/2)');
     expect(assert('--allow-partial').status).toBe(0);
 
     const whole = run(counts, {}, true, ['--shard', '1/1']);
@@ -161,7 +161,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     expect(assert().status).toBe(0);
   });
 
-  it('отчёты всех шардов jest-groups-merge склеивает в весь набор; без одного шарда — отказ', () => {
+  it('jest-groups-merge merges the reports of all shards into the whole suite; without one shard: refused', () => {
     const MERGE = join(__dirname, '..', '..', 'dist', 'bin', 'jest-groups-merge.js');
     const ASSERT = join(__dirname, '..', '..', 'dist', 'bin', 'jest-assert-no-skipped.js');
     const counts = { 'a.spec.ts': 3, 'b.spec.ts': 3, 'c.spec.ts': 2 };
@@ -180,20 +180,20 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     expect({ status: merged.status, stderr: merged.stderr }).toEqual({ status: 0, stderr: '' });
     const all = JSON.parse(readFileSync(join(work, 'all.json'), 'utf8')) as { numTotalTests: number };
     expect(all.numTotalTests).toBe(8);
-    // Склеенный отчёт — весь набор: проверка пропусков принимает его без --allow-partial.
+    // The merged report is the whole suite: the skip check accepts it without --allow-partial.
     expect(spawnSync(process.execPath, [ASSERT, join(work, 'all.json')], { encoding: 'utf8' }).status).toBe(
       0,
     );
 
     const one = merge(shards[0] ?? '');
     expect(one.status).toBe(2);
-    expect(one.stderr).toContain('нет отчётов шардов 2/2');
+    expect(one.stderr).toContain('no reports of shards 2/2');
     expect(existsSync(join(work, 'all.json'))).toBe(false);
   });
 
-  it('группы не больше плана (285 при потолке 300); файл тяжелее — группой из одного', () => {
-    // Фикстура несёт оба случая: файлы, которые ДОЛЖНЫ сложиться в группу
-    // (140 + 145 = ровно план), и файлы, которые НЕ должны (146 + 140).
+  it('groups are no larger than the plan (285 with a ceiling of 300); a heavier file goes in a group of one', () => {
+    // The fixture carries both cases: files that MUST fit into a group
+    // (140 + 145 = exactly the plan), and files that must NOT (146 + 140).
     const result = run({
       'a.spec.ts': 140,
       'b.spec.ts': 145,
@@ -204,8 +204,8 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     });
 
     expect(result.status).toBe(0);
-    // Упаковка от тяжёлых к лёгким: f (1 тест) ложится к c, а не открывает
-    // свою группу; к e (сверх плана) не добавляется ничего.
+    // Packing from heavy to light: f (1 test) goes with c instead of opening
+    // its own group; nothing is added to e (above the plan).
     expect(groupsOf(result.calls)).toEqual([
       ['e.spec.ts'],
       ['c.spec.ts', 'f.spec.ts'],
@@ -214,24 +214,26 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     ]);
   });
 
-  it('файл сам больше потолка — группой из одного и отказ с подсказкой разделить его', () => {
+  it('a file that is itself above the ceiling: a group of one and a refusal with a hint to split it', () => {
     const result = run({ 'a.spec.ts': 400, 'b.spec.ts': 2 });
 
     expect(groupsOf(result.calls)).toEqual([['a.spec.ts'], ['b.spec.ts']]);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('группа 1: 400 тестов (план 400) — файл a.spec.ts один тяжелее потолка');
+    expect(result.stderr).toContain(
+      'group 1: 400 tests (plan 400): the single file a.spec.ts is heavier than the ceiling',
+    );
   });
 
-  it('запас на рост: план держит группу ниже потолка', () => {
-    // 290 + 5 укладывается в потолок 300, но не в план 285: файл, подросший
-    // между прогонами, не должен вытолкнуть группу за потолок.
+  it('a growth margin: the plan keeps a group below the ceiling', () => {
+    // 290 + 5 fits into the ceiling of 300, but not into the plan of 285: a file that grew
+    // between runs must not push the group over the ceiling.
     const result = run({ 'a.spec.ts': 290, 'b.spec.ts': 5 });
 
     expect(groupsOf(result.calls)).toEqual([['a.spec.ts'], ['b.spec.ts']]);
-    expect(result.stdout).toContain('до 300 тестов, по плану до 285');
+    expect(result.stdout).toContain('up to 300 tests, planned up to 285');
   });
 
-  it('группы идут строго по очереди, у каждой не больше 2 воркеров', () => {
+  it('groups run strictly one after another, each with no more than 2 workers', () => {
     const result = run({ 'a.spec.ts': 200, 'b.spec.ts': 200, 'c.spec.ts': 200 });
 
     expect(result.calls.map((call) => call.event)).toEqual(['start', 'end', 'start', 'end', 'start', 'end']);
@@ -242,34 +244,34 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     ]);
   });
 
-  it('отчёт — слияние групп: все файлы и сумма тестов; кэш получает факты', () => {
+  it('the report is a merge of the groups: all files and the sum of tests; the cache gets the facts', () => {
     const result = run({ 'a.spec.ts': 200, 'b.spec.ts': 200 }, {}, false);
 
     expect(result.status).toBe(0);
     expect(result.report?.numTotalTests).toBe(400);
     expect(result.report?.testResults).toHaveLength(2);
     expect(result.report?.success).toBe(true);
-    // Без истории пустой файл числа тестов не показывает — каждый идёт группой
-    // из одного (прежде оба шли одной группой на 400 тестов). Факты — в кэше.
+    // Without history an empty file does not show a number of tests: each one goes in a group
+    // of its own (previously both went in one group of 400 tests). The facts are in the cache.
     expect(groupsOf(result.calls)).toEqual([['a.spec.ts'], ['b.spec.ts']]);
     expect(result.cache).toEqual({ 'a.spec.ts': 200, 'b.spec.ts': 200 });
-    expect(result.stdout).not.toContain('превышен');
+    expect(result.stdout).not.toContain('exceeded');
   });
 
-  it('файл выборки, которого нет ни в одном отчёте, — отказ', () => {
+  it('a selection file that is in no report: refused', () => {
     const result = run({ 'a.spec.ts': 10, 'b.spec.ts': 10 }, { FAKE_DROP: '' });
     const dropped = run({ 'a.spec.ts': 10, 'b.spec.ts': 10 }, { FAKE_DROP: join(work, 'b.spec.ts') });
 
     expect(result.status).toBe(0);
-    // Отказ раннера, а не упавшие тесты: свой код.
+    // A runner failure, not failed tests: its own code.
     expect(dropped.status).toBe(2);
-    expect(dropped.stderr).toContain('не выполнены ни в одной группе: b.spec.ts');
-    // Отчёт без файла выборки — не проверка набора: он удалён, и склейка шардов его не примет.
+    expect(dropped.stderr).toContain('not executed in any group: b.spec.ts');
+    // A report without a selection file is not a check of the suite: it is removed, and the shard merge will not accept it.
     expect(dropped.report).toBeNull();
-    expect(dropped.stderr).toContain('отчёт удалён');
+    expect(dropped.stderr).toContain('the report is removed');
   });
 
-  it('упавшая группа останавливает прогон; KEEP_GOING гонит дальше', () => {
+  it('a failed group stops the run; KEEP_GOING goes on', () => {
     const counts = { 'a.spec.ts': 200, 'b.spec.ts': 200, 'c.spec.ts': 200 };
     const stopped = run(counts, { FAKE_FAIL: join(work, 'b.spec.ts') });
 
@@ -286,46 +288,46 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     expect(groupsOf(kept.calls)).toHaveLength(3);
   });
 
-  it('файл, выполненный дважды, — отказ с подсказкой про позиционный путь', () => {
-    // Позиционный путь в команде jest берёт вместе с путями группы и гонит
-    // файл двумя воркерами разом: спеки с общим Redis затирают друг друга, и
-    // это выглядит флаком (09.11.2026).
+  it('a file executed twice: refused with a hint about a positional path', () => {
+    // jest takes a positional path in the command together with the group paths and runs
+    // the file with two workers at once: specs with a shared Redis overwrite each other, and
+    // it looks like a flake (09.11.2026).
     const result = run({ 'a.spec.ts': 10 }, { FAKE_TWICE: join(work, 'a.spec.ts') });
 
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('выполнены дважды: a.spec.ts');
+    expect(result.stderr).toContain('executed twice: a.spec.ts');
     expect(result.report).toBeNull();
   });
 
-  it('пустая выборка — отказ, а не зелёный прогон', () => {
+  it('an empty selection: refused, not a green run', () => {
     const result = run({});
 
     expect(result.status).toBe(2);
     expect(result.calls).toEqual([]);
-    expect(result.stderr).toContain('пуста');
+    expect(result.stderr).toContain('is empty');
   });
 
   /**
-   * Факт кэша верен, пока у файла тот же отпечаток (mtime и размер), что был
-   * перед прогоном, давшим факт. Файл, в который ПОСЛЕ этого дописали десятки
-   * тестов, шёл бы в группу по старому числу и выводил её за потолок (было:
-   * 337 при 300).
+   * A cache fact is correct while the file has the same fingerprint (mtime and size) as
+   * before the run that gave the fact. A file to which dozens of tests were appended AFTER that
+   * would go into a group by the old number and push it over the ceiling (it was
+   * 337 with 300).
    */
-  it('файл изменён после прогона, давшего факт, — факт плюс прирост видимых тестов с калибровкой', () => {
+  it('a file changed after the run that gave the fact: the fact plus the growth of visible tests with calibration', () => {
     const grown = `${Array.from({ length: 300 }, (_, i) => `it('t${i}', () => undefined);`).join('\n')}\n`;
-    // Первый прогон даёт факты 10 и 10 с отпечатками файлов.
+    // The first run gives the facts 10 and 10 with the file fingerprints.
     expect(run({ 'a.spec.ts': 10, 'b.spec.ts': 10 }, {}, false).status).toBe(0);
     writeFileSync(join(work, 'a.spec.ts'), grown);
     const result = run({ 'a.spec.ts': 10, 'b.spec.ts': 10 }, {}, false);
 
-    // По факту (10 + 10) спеки шли бы одной группой; прирост 299 видимых
-    // тестов выносит выросший файл в отдельную.
+    // By the fact (10 + 10) the specs would go in one group; the growth of 299 visible
+    // tests moves the grown file into a separate one.
     expect(groupsOf(result.calls)).toEqual([['a.spec.ts'], ['b.spec.ts']]);
   });
 
-  it('файл не менялся после прогона — факт из кэша, даже если оценка по тексту выше', () => {
-    // Контроль к тесту выше: текст на 300 тестов, но файл не менялся после
-    // прогона, давшего факт 10, — верен факт, иначе оценка дробила бы группы.
+  it('a file did not change after the run: the fact from the cache, even if the text estimate is higher', () => {
+    // A control for the test above: the text has 300 tests, but the file did not change after
+    // the run that gave the fact 10: the fact is correct, otherwise the estimate would split groups.
     const grown = `${Array.from({ length: 300 }, (_, i) => `it('t${i}', () => undefined);`).join('\n')}\n`;
     writeFileSync(join(work, 'a.spec.ts'), grown);
     writeFileSync(join(work, 'b.spec.ts'), '');
@@ -335,21 +337,21 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     expect(groupsOf(result.calls)).toEqual([['a.spec.ts', 'b.spec.ts']]);
   });
 
-  it('кэш до 0.5.0 (общий counts.json) — подсказка для команды без своей истории: нижняя граница', () => {
-    // Прежний факт 200 на файл знает только counts.json: каждая спека — своей группой.
+  it('the pre-0.5.0 cache (a shared counts.json) is a hint for a command without its own history: a lower bound', () => {
+    // The old fact of 200 per file is known only to counts.json: every spec goes in its own group.
     const result = run({ 'a.spec.ts': 200, 'b.spec.ts': 200 });
     expect(groupsOf(result.calls)).toEqual([['a.spec.ts'], ['b.spec.ts']]);
     expect(result.cache).toEqual({ 'a.spec.ts': 200, 'b.spec.ts': 200 });
   });
 
-  it('кэш пишется через временный файл и rename: обрезанной записи на диске не бывает', () => {
+  it('the cache is written through a temporary file and rename: there is never a truncated write on disk', () => {
     expect(run({ 'a.spec.ts': 3 }).status).toBe(0);
     const dir = join(work, 'node_modules', '.cache', 'jest-test-groups');
     const own = readdirSync(dir).find((name) => /^jest-[0-9a-f]{16}\.json$/.test(name)) ?? '';
     const before = statSync(join(dir, own)).ino;
     const result = run({ 'a.spec.ts': 3 });
     expect(result.status).toBe(0);
-    // Файл заменён (новый inode), а не дописан на месте; временных файлов не осталось.
+    // The file was replaced (a new inode), not appended in place; no temporary files are left.
     expect(statSync(join(dir, own)).ino).not.toBe(before);
     expect(result.cache).toEqual({ 'a.spec.ts': 3 });
     expect(readdirSync(dir).sort()).toEqual(
@@ -357,14 +359,14 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     );
   });
 
-  it('аргументы сверх потолка — группа делится, каждый запуск в потолке', () => {
+  it('arguments above the ceiling: the group is split, each run is within the ceiling', () => {
     const counts = Object.fromEntries(
       Array.from({ length: 12 }, (_, index) => [`f${String(index).padStart(2, '0')}.spec.ts`, 1]),
     );
     const whole = run(counts);
     expect(groupsOf(whole.calls)).toHaveLength(1);
     const fixed = (whole.calls[0]?.argv ?? 0) - 12 * (join(work, 'f00.spec.ts').length + 1);
-    // Потолок — общая часть и четыре пути: при 12 файлах — три запуска (с запасом на номер группы).
+    // The ceiling is the common part and four paths: with 12 files, three runs (with a margin for the group number).
     const budget = fixed + 4 * (join(work, 'f00.spec.ts').length + 1) + 40;
     const split = run(counts, { JEST_GROUP_ARGV_BUDGET: String(budget) });
 
@@ -377,30 +379,30 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     }
   });
 
-  it('обрезанный отчёт группы — отказ «не JSON», а не «jest не записал отчёт»', () => {
+  it('a truncated group report: refused as "not JSON", not "jest did not write a report"', () => {
     const truncated = run({ 'a.spec.ts': 2 }, { FAKE_REPORT: 'truncated' });
     expect(truncated.status).toBe(2);
-    expect(truncated.stderr).toContain('не JSON');
-    expect(truncated.stderr).not.toContain('не записал');
-    // Контроль: отчёта нет вовсе — прежняя причина, и она отличима.
+    expect(truncated.stderr).toContain('not JSON');
+    expect(truncated.stderr).not.toContain('did not write');
+    // Control: no report at all gives the old reason, and it can be told apart.
     const missing = run({ 'a.spec.ts': 2 }, { FAKE_REPORT: 'none' });
     expect(missing.status).toBe(2);
-    expect(missing.stderr).toContain('jest не записал отчёт');
+    expect(missing.stderr).toContain('jest did not write a report');
   });
 
   /**
-   * Отчёт прошлого прогона удаляется ДО работы: прогон, оборванный раньше
-   * записи, иначе оставлял бы на диске зелёный отчёт, и проверка пропусков
-   * прочла бы его как свой.
+   * The report of the previous run is removed BEFORE the work: a run cut off before
+   * the write would otherwise leave a green report on disk, and the skip check would
+   * read it as its own.
    */
-  it('отказ до записи отчёта (пустая выборка) — прошлого зелёного отчёта на диске нет', () => {
+  it('a refusal before the report is written (an empty selection): no previous green report is left on disk', () => {
     const stale = JSON.stringify({ numTotalTests: 5, success: true, testResults: [] });
     const result = run({}, {}, true, [], [], () => writeFileSync(join(work, 'merged.json'), stale));
     expect(result.status).toBe(2);
     expect(existsSync(join(work, 'merged.json'))).toBe(false);
   });
 
-  it('прошлое слитое покрытие тоже удаляется до работы', () => {
+  it('the previous merged coverage is removed before the work too', () => {
     const target = join(work, 'cov', 'coverage-final.json');
     const result = run({}, {}, true, ['--merge-coverage', target], [], () => {
       mkdirSync(dirname(target), { recursive: true });
@@ -419,44 +421,44 @@ describe('jest-groups CLI: потолок групп и очерёдность',
     ['--shard=1/2'],
     ['--json'],
     ['--collectTests'],
-  ])('%s в команде выборки — отказ до запуска: флаг задаёт раннер', (flag) => {
+  ])('%s in the selection command: refused before starting: the runner sets this flag', (flag) => {
     const result = run({ 'a.spec.ts': 2 }, {}, true, [], [flag]);
     expect(result.status).toBe(2);
     expect(result.calls).toEqual([]);
     expect(result.stderr).toContain(flag.split('=')[0] ?? flag);
   });
 
-  it('контроль: обычные флаги jest (--config, --testPathPatterns) раннер пропускает', () => {
+  it('control: ordinary jest flags (--config, --testPathPatterns) are let through by the runner', () => {
     const result = run({ 'a.spec.ts': 2 }, {}, true, [], ['--testPathPatterns', 'a']);
     expect(result.status).toBe(0);
   });
 
-  it('факт группы больше потолка: по умолчанию отказ, JEST_GROUPS_STRICT=0 — строка в журнале', () => {
+  it('a group fact above the ceiling: a refusal by default, JEST_GROUPS_STRICT=0 gives a log line', () => {
     const strict = run({ 'a.spec.ts': 301 });
     expect(strict.status).toBe(2);
-    expect(strict.stderr).toContain('потолок факта превышен');
+    expect(strict.stderr).toContain('the fact ceiling is exceeded');
     expect(strict.report?.numTotalTests).toBe(301);
     const loose = run({ 'a.spec.ts': 301 }, { JEST_GROUPS_STRICT: '0' });
     expect(loose.status).toBe(0);
-    expect(loose.stdout).toContain('больше 300 тестов вышло в: группа 1: 301 тестов');
+    expect(loose.stdout).toContain('more than 300 tests came out in: group 1: 301 tests');
     const typo = run({ 'a.spec.ts': 2 }, { JEST_GROUPS_STRICT: 'yes' });
     expect(typo.status).toBe(2);
-    expect(typo.stderr).toContain('JEST_GROUPS_STRICT — целое число');
+    expect(typo.stderr).toContain('JEST_GROUPS_STRICT must be an integer');
   });
 
-  it('упавшие тесты — код 1, отличный от отказа раннера', () => {
+  it('failed tests: code 1, different from a runner failure', () => {
     const result = run({ 'a.spec.ts': 2 }, { FAKE_FAIL: join(work, 'a.spec.ts') });
     expect(result.status).toBe(1);
   });
 
-  it('--coverage в команде без слияния — отказ: группы затёрли бы покрытие друг друга', () => {
+  it('--coverage in the command without merging: refused: the groups would overwrite each other coverage', () => {
     const result = run({ 'a.spec.ts': 2 }, {}, true, [], ['--coverage']);
     expect(result.status).toBe(2);
     expect(result.calls).toEqual([]);
     expect(result.stderr).toContain('--merge-coverage');
   });
 
-  it('--merge-coverage: покрытие всех групп слито в один файл', () => {
+  it('--merge-coverage: the coverage of all groups is merged into one file', () => {
     const counts = { 'a.spec.ts': 200, 'b.spec.ts': 200 };
     const target = join(work, 'cov', 'coverage-final.json');
     const result = run(counts, {}, true, ['--merge-coverage', target]);
@@ -471,19 +473,19 @@ describe('jest-groups CLI: потолок групп и очерёдность',
   });
 
   /**
-   * Под Kubernetes и в CI сигнал получает только раннер. С синхронным spawn
-   * он не мог его даже принять: jest доигрывал группу сиротой, кэш не
-   * сохранялся.
+   * Under Kubernetes and in CI only the runner gets the signal. With a synchronous spawn
+   * it could not even receive it: jest played the group on as an orphan, the cache was not
+   * saved.
    */
-  it('SIGTERM раннеру: пробрасывается jest, следующие группы не идут, кэш сохранён, код 143', async () => {
+  it('SIGTERM to the runner: passed on to jest, the next groups do not run, the cache is saved, code 143', async () => {
     const counts = { 'a.spec.ts': 200, 'b.spec.ts': 200, 'c.spec.ts': 200 };
-    // Прогон-эталон без зависания — чтобы знать порядок групп.
+    // A reference run without a hang, to know the group order.
     const order = groupsOf(run(counts).calls).map((group) => group[0] ?? '');
     const hang = order[1] ?? '';
     const cacheFile = join(work, 'node_modules', '.cache', 'jest-test-groups', 'counts.json');
-    // Кэш знает 201 на файл (по одному в группе), фейк отчитается 200: видно,
-    // какие факты легли в кэш.
-    // Своей истории команды нет (снята после эталона): факты 201 — из прежнего общего кэша.
+    // The cache knows 201 per file (one per group), the fake will report 200: you can see
+    // which facts went into the cache.
+    // The command has no history of its own (removed after the reference run): the facts of 201 come from the old shared cache.
     for (const name of readdirSync(dirname(cacheFile)).filter((entry) => entry !== 'counts.json')) {
       rmSync(join(dirname(cacheFile), name));
     }
@@ -519,7 +521,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
         .filter(Boolean)
         .map((line) => JSON.parse(line) as { event: string; pid?: number });
     try {
-      // Сигнал — только когда фейк поставил обработчик (строка hanging после него).
+      // The signal only when the fake has set its handler (the hanging line comes after it).
       for (let waited = 0; !events().some((e) => e.event === 'hanging') && waited < 10_000; waited += 50) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
@@ -528,7 +530,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
 
       expect(status).toBe(143);
       expect(events().map((e) => e.event)).toEqual(['start', 'end', 'start', 'hanging', 'term']);
-      // Факты первой группы сохранены; прерванная группа не засчитана.
+      // The facts of the first group are saved; the interrupted group is not counted.
       expect(readCacheTests(work, [process.execPath, 'fake-jest.cjs'])).toEqual({
         'a.spec.ts': 201,
         'b.spec.ts': 201,
@@ -537,7 +539,7 @@ describe('jest-groups CLI: потолок групп и очерёдность',
       });
       expect(existsSync(join(work, 'merged.json'))).toBe(false);
     } finally {
-      // Упавшая проверка не должна оставлять процессы: ни раннер, ни фейк.
+      // A failed check must not leave processes behind: neither the runner nor the fake.
       if (child.exitCode === null && child.signalCode === null) {
         child.kill('SIGKILL');
       }
@@ -548,8 +550,8 @@ describe('jest-groups CLI: потолок групп и очерёдность',
   }, 30_000);
 });
 
-describe('jest-groups: сигнал во время выборки', () => {
-  it('SIGTERM, пока идёт --listTests, — код 143 (прерывание), а не «выборка не получена»', async () => {
+describe('jest-groups: a signal during the selection', () => {
+  it('SIGTERM while --listTests is running: code 143 (an interruption), not "the selection was not obtained"', async () => {
     const work = realpathSync(mkdtempSync(join(tmpdir(), 'jest-groups-list-')));
     const log = join(work, 'calls.log');
     writeFileSync(join(work, 'counts.json'), '{}');
@@ -580,7 +582,7 @@ describe('jest-groups: сигнал во время выборки', () => {
       }
       child.kill('SIGTERM');
       expect(await exited).toBe(143);
-      expect(stderr).toContain('во время выборки');
+      expect(stderr).toContain('during the selection');
     } finally {
       if (child.exitCode === null && child.signalCode === null) {
         child.kill('SIGKILL');
@@ -602,7 +604,7 @@ describe('jest-groups --plan-only', () => {
     rmSync(work, { recursive: true, force: true });
   });
 
-  /** План из строки (`null` — файла нет) и запуск раннера на нём. */
+  /** A plan from a string (`null` means no file) and a runner run on it. */
   const plan = (content: string | null) => {
     const path = join(work, 'plan.json');
     if (content !== null) {
@@ -612,29 +614,29 @@ describe('jest-groups --plan-only', () => {
     return { path, status: result.status, stdout: result.stdout, stderr: result.stderr };
   };
 
-  it('раскладка по плану с запасом: 200 + 200 при потолке 300 — две группы', () => {
+  it('a layout by the plan with a margin: 200 + 200 with a ceiling of 300 gives two groups', () => {
     const result = plan(JSON.stringify({ max: 300, counts: { a: 200, b: 200 } }));
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual([['a'], ['b']]);
   });
 
-  it('битый JSON и отсутствующий файл — отказ с путём плана, код 2', () => {
+  it('broken JSON and a missing file: refused with the plan path, code 2', () => {
     const broken = plan('{"max": 300, "cou');
     expect(broken.status).toBe(2);
-    expect(broken.stderr).toContain(`план ${broken.path} не прочитан`);
+    expect(broken.stderr).toContain(`plan ${broken.path} could not be read`);
     rmSync(broken.path);
     const missing = plan(null);
     expect(missing.status).toBe(2);
-    expect(missing.stderr).toContain(`план ${missing.path} не прочитан`);
+    expect(missing.stderr).toContain(`plan ${missing.path} could not be read`);
   });
 
-  // Прежде план без `max` раскладывался молча: потолок NaN, каждый файл —
-  // отдельной группой, код 0 — гейт сверял бы раскладку, которой нет.
-  it('план не той формы — отказ, а не тихая раскладка', () => {
+  // Previously a plan without `max` was laid out silently: a NaN ceiling, every file
+  // in a separate group, code 0: the gate would check a layout that does not exist.
+  it('a plan of the wrong shape: refused, not a silent layout', () => {
     for (const content of [{ counts: { a: 1 } }, { max: 300 }, { max: 300, counts: { a: 'many' } }]) {
       const result = plan(JSON.stringify(content));
       expect({ content, status: result.status }).toEqual({ content, status: 2 });
-      expect(result.stderr).toContain('не той формы');
+      expect(result.stderr).toContain('has the wrong shape');
     }
   });
 });
@@ -653,7 +655,7 @@ describe('jest-assert-no-skipped CLI', () => {
     writeFileSync(join(work, 'r.json'), JSON.stringify(report));
     return spawnSync(process.execPath, [ASSERT, join(work, 'r.json')], { encoding: 'utf8' }).status;
   };
-  // Форма настоящего отчёта jest --json: success и testResults есть всегда.
+  // The shape of a real jest --json report: success and testResults are always present.
   const suite = (status: string) => ({
     success: true,
     numTotalTests: 2,
@@ -668,11 +670,11 @@ describe('jest-assert-no-skipped CLI', () => {
     ],
   });
 
-  it('без пропусков — код 0', () => {
+  it('without skipped tests: code 0', () => {
     expect(check(suite('passed'))).toBe(0);
   });
 
-  it('сьют не загрузился (ошибка в файле, ни одного теста) — код 1, хотя пропусков нет', () => {
+  it('a suite did not load (an error in the file, not a single test): code 1, although there are no skipped tests', () => {
     expect(
       check({
         success: false,
@@ -687,21 +689,21 @@ describe('jest-assert-no-skipped CLI', () => {
     ).toBe(1);
   });
 
-  it('пропущенный тест — код 1', () => {
+  it('a skipped test: code 1', () => {
     expect(check(suite('pending'))).toBe(1);
   });
 
-  it('отчёт не читается — код 2 (прогон не дошёл до отчёта), а не стек', () => {
+  it('the report cannot be read: code 2 (the run did not get to the report), not a stack', () => {
     writeFileSync(join(work, 'r.json'), '{"numTotalTests": 3, "testRes');
     const result = spawnSync(process.execPath, [ASSERT, join(work, 'r.json')], { encoding: 'utf8' });
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('не прочитан');
+    expect(result.stderr).toContain('could not be read');
   });
 
-  it('перечень пропусков больше 64 КБ доходит до конца: выход через exitCode, а не process.exit', async () => {
+  it('a list of skipped tests larger than 64 KB arrives in full: the exit goes through exitCode, not process.exit', async () => {
     const tests = Array.from({ length: 3000 }, (_, index) => ({
       status: 'pending',
-      fullName: `пропущенный тест номер ${index} ${'x'.repeat(20)}`,
+      fullName: `skipped test number ${index} ${'x'.repeat(20)}`,
     }));
     writeFileSync(
       join(work, 'r.json'),
@@ -711,9 +713,9 @@ describe('jest-assert-no-skipped CLI', () => {
         testResults: [{ name: 'a.spec.ts', assertionResults: tests }],
       }),
     );
-    // Читатель медленнее писателя (CI, который пишет журнал в файл): буфер pipe
-    // заполнен, остальное ждёт в очереди процесса — немедленный process.exit()
-    // её выбросил бы.
+    // The reader is slower than the writer (CI that writes the log to a file): the pipe buffer
+    // is full, the rest waits in the process queue: an immediate process.exit()
+    // would throw it away.
     const child = spawn(process.execPath, [ASSERT, join(work, 'r.json')], {
       stdio: ['ignore', 'ignore', 'pipe'],
     });
@@ -727,10 +729,10 @@ describe('jest-assert-no-skipped CLI', () => {
     const status = await new Promise<number | null>((resolve) => child.once('close', resolve));
     expect(status).toBe(1);
     expect(Buffer.byteLength(stderr)).toBeGreaterThan(64 * 1024);
-    expect(stderr).toContain('пропущенный тест номер 2999');
+    expect(stderr).toContain('skipped test number 2999');
   });
 
-  it('пустой отчёт — код 1: «пропусков нет» не равно «тестов не найдено»', () => {
+  it('an empty report: code 1: "no skipped tests" does not equal "no tests found"', () => {
     expect(check({ numTotalTests: 0, testResults: [] })).toBe(1);
   });
 });

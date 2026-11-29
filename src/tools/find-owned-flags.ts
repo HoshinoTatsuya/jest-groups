@@ -1,14 +1,14 @@
 /**
- * Флаги команды, которые раннер задаёт каждой группе сам, — в ЛЮБОМ написании,
- * которое понимает разборщик argv инструмента (yargs у jest, cac у vitest):
- * `--maxWorkers`, `--max-workers`, `--max-workers=16` — одно имя; группа
- * коротких флагов `-bi` — это `-b -i`; `-w4` — `-w` со значением. Прежде
- * сверялось только camelCase, и `--max-workers=16` проходил мимо отказа, а
- * `--watch-all` вешал хук. `--no-<флаг>` (выключение) раннеру не мешает.
+ * The command flags the runner sets for every group itself, in ANY spelling
+ * the argv parser of the tool understands (yargs for jest, cac for vitest):
+ * `--maxWorkers`, `--max-workers`, `--max-workers=16` are one name; a group
+ * of short flags `-bi` is `-b -i`; `-w4` is `-w` with a value. Previously
+ * only camelCase was checked, and `--max-workers=16` slipped past the refusal, while
+ * `--watch-all` hung the hook. `--no-<flag>` (turning off) does not get in the runner's way.
  *
- * `long` — имена в camelCase в нижнем регистре, `short` — буквы, `words` —
- * позиционные слова-подкоманды (у vitest: `run`, `watch`, `list`…), `valuedShort` —
- * короткие флаги со значением: в группе `-kn` после `k` идёт значение, а не флаг `-n`.
+ * `long` are camelCase names in lower case, `short` are letters, `words` are
+ * positional subcommand words (for vitest: `run`, `watch`, `list`…), `valuedShort` are
+ * short flags with a value: in the group `-kn` after `k` comes a value, not the flag `-n`.
  */
 export const findOwnedFlags = (
   args: readonly string[],
@@ -35,7 +35,7 @@ export const findOwnedFlags = (
     }
     const letters = /^-([a-zA-Z]+)/.exec(arg)?.[1];
     if (letters !== undefined) {
-      // Буква флага со значением (`-k выражение` у pytest) кончает группу: дальше — значение.
+      // The letter of a flag with a value (`-k expression` in pytest) ends the group: what follows is the value.
       for (const letter of letters) {
         if (owned.short.includes(letter)) {
           return true;

@@ -3,11 +3,11 @@ import type { ToolAdapter } from '../types/tool-adapter.type';
 import { withoutFlag } from './without-flag';
 
 /**
- * jest. Группа — `--runTestsByPath <пути>`: пути буквальные, без сопоставления
- * шаблоном, поэтому каждый файл — своя единица плана. `--ci` — новые снимки не
- * пишутся молча. Порог покрытия в группах снят (`--coverageThreshold={}`):
- * группа видит часть покрытия и падала бы ложно (25 % при 100 % у набора) —
- * порог сверяет раннер по слитому покрытию, тем же текстом, что jest.
+ * jest. A group is `--runTestsByPath <paths>`: the paths are literal, without pattern
+ * matching, so every file is its own plan unit. `--ci`: new snapshots are not
+ * written silently. The coverage threshold in the groups is removed (`--coverageThreshold={}`):
+ * a group sees part of the coverage and would fail falsely (25 % with 100 % for the suite):
+ * the runner checks the threshold over the merged coverage, with the same text as jest.
  */
 export const JEST_TOOL: ToolAdapter = {
   name: 'jest',

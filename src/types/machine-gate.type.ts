@@ -1,12 +1,12 @@
 import type { MachineLoad } from './machine-load.type';
 
 /**
- * Норма машины перед группой и порт к часам и показаниям — тесты гоняют
- * ожидание без реальной машины и реального времени.
+ * The machine normality before a group and the port to the clock and the readings: the tests run
+ * the wait without a real machine and real time.
  */
 export interface MachineGate {
   readonly minFreeBytes: number;
-  /** Потолок load average за минуту, % на ядро. */
+  /** The one-minute load average ceiling, % per core. */
   readonly maxLoadPercent: number;
   readonly maxWaitMs: number;
   readonly pollMs: number;

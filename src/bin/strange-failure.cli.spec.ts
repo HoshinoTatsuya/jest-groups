@@ -4,18 +4,18 @@ import { join } from 'node:path';
 import { RunnerSandbox } from '../testing/runner-sandbox';
 
 /**
- * Собранный `jest-groups`: TypeScript проекта (с JS API) бросает из разбора
- * значение без прототипа. Отказ раннера обязан быть строкой «ОТКАЗ раннера
- * групп» с кодом 2, а не необработанным TypeError из обработчика отказа.
+ * The built `jest-groups`: the project TypeScript (with the JS API) throws a prototype-less
+ * value from parsing. The runner refusal must be the line "FAILED: jest group
+ * runner" with code 2, not an unhandled TypeError from the refusal handler.
  */
 const ROOT = join(__dirname, '..', '..');
 const RUNNER = join(ROOT, 'dist', 'bin', 'jest-groups.js');
 
-describe('jest-groups: отказ, у которого String() бросает', () => {
+describe('jest-groups: a refusal on which String() throws', () => {
   let sandbox: RunnerSandbox | undefined;
   afterEach(() => sandbox?.dispose());
 
-  it('createSourceFile проекта бросает Object.create(null) — «ОТКАЗ раннера групп», код 2', () => {
+  it('the project createSourceFile throws Object.create(null): "FAILED: jest group runner", code 2', () => {
     sandbox = new RunnerSandbox(RUNNER);
     const dir = sandbox.abs('node_modules/typescript');
     mkdirSync(dir, { recursive: true });
@@ -32,7 +32,7 @@ describe('jest-groups: отказ, у которого String() бросает',
 
     expect({ status: result.status, stderr: result.stderr }).toEqual({
       status: 2,
-      stderr: 'ОТКАЗ раннера групп jest: [object Object]\n',
+      stderr: 'FAILED: jest group runner: [object Object]\n',
     });
   }, 30_000);
 });

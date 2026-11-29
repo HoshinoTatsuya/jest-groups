@@ -1,9 +1,9 @@
 import { findLastJson } from '../find-last-json';
 
 /**
- * Выборка из вывода `vitest list --filesOnly --json`: массив `{ file,
- * projectName? }`. Файл, входящий в несколько проектов, приходит по записи на
- * проект — так и возвращается (число копий нужно сверке «выполнен дважды»).
+ * The selection from the output of `vitest list --filesOnly --json`: an array of `{ file,
+ * projectName? }`. A file that belongs to several projects comes as one entry per
+ * project, and is returned that way (the number of copies is needed by the "executed twice" check).
  */
 export const parseVitestListOutput = (stdout: string): string[] | null =>
   findLastJson(

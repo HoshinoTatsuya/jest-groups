@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { writeAtomically } from '../files/write-atomically';
 import type { RunState } from '../types/run-state.type';
 
-/** Запись состояния прогона — после каждой группы, атомарно: переживает сигнал и падение. */
+/** Writing the run state after every group, atomically: it survives a signal and a crash. */
 export const writeRunState = (dir: string, key: string, state: RunState): void => {
   writeAtomically(join(dir, `${key}.last-run.json`), `${JSON.stringify(state, null, 1)}\n`);
 };

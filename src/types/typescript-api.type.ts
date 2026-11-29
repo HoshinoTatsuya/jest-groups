@@ -1,12 +1,12 @@
 /**
- * JS API TypeScript, которым раннер разбирает спеки: модуль `typescript`
- * линий 5.x и 6.x или пакет `@typescript/typescript6`. Своё описание, а не
- * тип пакета `typescript`: у TypeScript 7 (компилятор на Go) главный вход —
- * только `{ version, versionMajorMinor }`, типов прежнего API в нём нет, и
- * объявления библиотеки на них не ссылаются.
+ * The TypeScript JS API the runner parses specs with: the `typescript` module of
+ * the 5.x and 6.x lines or the `@typescript/typescript6` package. Its own description, not
+ * the type of the `typescript` package: in TypeScript 7 (a compiler in Go) the main entry is
+ * only `{ version, versionMajorMinor }`, there are no types of the old API in it, and
+ * the library declarations do not refer to them.
  *
- * Здесь — то, что видно компилятору потребителя; перед разбором раннер
- * проверяет ВСЕ члены, которыми пользуется (`TYPESCRIPT_API_MEMBERS`).
+ * Here is what the consumer compiler sees; before parsing the runner
+ * checks ALL members it uses (`TYPESCRIPT_API_MEMBERS`).
  */
 export interface TypescriptApi {
   readonly version: string;

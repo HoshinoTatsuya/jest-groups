@@ -1,15 +1,15 @@
 import { deepFreeze } from '../deep-freeze';
 
 /**
- * Коды выхода раннера. Различаются, потому что лечатся по-разному: упавшие
- * тесты — это код, отказ раннера (пустая выборка, jest не записал отчёт,
- * файл выполнен дважды, неверная настройка) — это конфигурация, прерывание —
- * ни то ни другое (CI отменил джобу, под получил SIGTERM, закрыт терминал — SIGHUP).
+ * The runner exit codes. They differ because they are treated differently: failed
+ * tests are code, a runner failure (an empty selection, jest did not write a report,
+ * a file executed twice, a wrong setting) is configuration, an interruption is
+ * neither (CI cancelled the job, a pod got SIGTERM, a terminal was closed: SIGHUP).
  */
 export const EXIT_CODE = {
   testsFailed: 1,
   runner: 2,
-  /** 128 + номер сигнала — как у оболочки. */
+  /** 128 + the signal number, as in a shell. */
   sighup: 129,
   sigint: 130,
   sigterm: 143,

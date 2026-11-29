@@ -1,15 +1,15 @@
 import { findLastJson } from './find-last-json';
 
 /**
- * Выборка из вывода `jest --listTests --json`: ПОСЛЕДНИЙ массив строк, который
- * начинается с новой строки. Сам jest печатает его одной строкой, но команда
- * после `--` бывает обёрткой, и обёртка печатает массив с отступами, по строке
- * на элемент: построчный поиск видел в нём только `[` и отвечал «списка нет».
- * Перед массивом бывают строки обёртки (`pnpm run` печатает заголовок), после —
- * строки журнала, поэтому ищется с конца. Массив — только с начала строки: `[`
- * внутри строки (путь `app/[id]/…` в однострочном выводе) началом не считается,
- * иначе `[]` из пути читался бы пустой выборкой. `null` — списка нет: это отказ,
- * а не пустая выборка.
+ * The selection from the output of `jest --listTests --json`: the LAST array of strings that
+ * starts on a new line. jest itself prints it on one line, but the command
+ * after `--` may be a wrapper, and the wrapper prints the array with indentation, one line
+ * per element: a line-by-line search saw only `[` in it and answered "no list".
+ * Before the array there may be wrapper lines (`pnpm run` prints a header), after it
+ * log lines, so it is searched from the end. An array only from the start of a line: a `[`
+ * inside a line (the path `app/[id]/…` in one-line output) does not count as a start,
+ * otherwise a `[]` from a path would be read as an empty selection. `null` means no list: this is a failure,
+ * not an empty selection.
  */
 export const parseListTestsOutput = (stdout: string): string[] | null =>
   findLastJson(

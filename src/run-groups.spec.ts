@@ -22,10 +22,10 @@ import type { ProcessResult, ProcessRunner } from './types/process-runner.type';
 import type { RunGroupsOptions } from './types/run-groups-options.type';
 
 /**
- * Оркестровка раннера в процессе спеки: поддельный порт запуска вместо
- * процессов. Так каждая ветка `runGroups` проверяется без сборки и без
- * дочерних процессов — и доступна мутационному прогону (прежде run-groups.ts
- * исполнялся только через собранный CLI, и мутанты в нём не проверялись).
+ * The runner orchestration in the spec process: a fake run port instead of
+ * processes. This way every branch of `runGroups` is checked without a build and without
+ * child processes, and is available to a mutation run (previously run-groups.ts
+ * was executed only through the built CLI, and mutants in it were not checked).
  */
 describe('runGroups', () => {
   let root = '';
@@ -73,9 +73,9 @@ describe('runGroups', () => {
       }
       throw error;
     }
-    throw new Error('ожидался отказ раннера');
+    throw new Error('a runner refusal was expected');
   };
-  /** Прогон «полного набора», чтобы кэш знал факты, — три группы по 200. */
+  /** A "full suite" run so that the cache knows the facts: three groups of 200. */
   const three = async (): Promise<void> => {
     specs({ 'a.spec.ts': 200, 'b.spec.ts': 200, 'c.spec.ts': 200 });
     await runGroups(options());
@@ -83,15 +83,15 @@ describe('runGroups', () => {
     await runGroups(options());
   };
 
-  describe('возобновление', () => {
-    it('--failed-only гонит упавшую и не запускавшиеся группы того же плана; отчёт — частичный', async () => {
+  describe('resuming', () => {
+    it('--failed-only runs the failed and the not started groups of the same plan; the report is partial', async () => {
       await three();
       const plan = relGroups();
       expect(plan).toHaveLength(3);
       fake.failing.add(join(root, plan[1]?.[0] ?? ''));
       fake.reset();
       expect((await failure(runGroups(options()))).exitCode).toBe(1);
-      // Третья группа не запускалась: остановка на первой упавшей.
+      // The third group did not start: a stop at the first failed one.
       expect(relGroups()).toEqual(plan.slice(0, 2));
       fake.failing.clear();
       fake.reset();
@@ -101,15 +101,15 @@ describe('runGroups', () => {
       expect(relGroups()).toEqual(plan.slice(1));
       expect(report().jestGroups).toEqual({ tool: 'jest', groups: 2, partial: 'failed-only' });
       expect(report().numTotalTests).toBe(400);
-      // Состояние обновлено: повторное --failed-only гнать нечего.
+      // The state is updated: a repeated --failed-only has nothing to run.
       fake.reset();
       await runGroups(options({ resume: { failedOnly: true } }));
       expect(relGroups()).toEqual([]);
-      expect(lines.some((line) => line.includes('все группы прошлого прогона прошли'))).toBe(true);
+      expect(lines.some((line) => line.includes('all groups of the previous run passed'))).toBe(true);
       expect(report().numTotalTests).toBe(0);
     });
 
-    it('--from-group N — с группы N до конца прошлого плана', async () => {
+    it('--from-group N: from group N to the end of the previous plan', async () => {
       await three();
       const plan = relGroups();
       fake.reset();
@@ -118,22 +118,22 @@ describe('runGroups', () => {
       expect(report().jestGroups).toEqual({ tool: 'jest', groups: 1, partial: 'from-group 3' });
     });
 
-    it('нет состояния, план устарел, номер за планом — отказ', async () => {
+    it('no state, a stale plan, a number beyond the plan: refused', async () => {
       specs({ 'a.spec.ts': 2 });
       expect((await failure(runGroups(options({ resume: { failedOnly: true } })))).message).toContain(
-        'состояния прошлого полного прогона этой команды нет',
+        'there is no state of a previous full run of this command',
       );
       await runGroups(options());
       expect((await failure(runGroups(options({ resume: { fromGroup: 2 } })))).message).toContain(
-        '--from-group 2: в прошлом плане групп 1',
+        '--from-group 2: the previous plan has 1 groups',
       );
       specs({ 'b.spec.ts': 2 });
       expect((await failure(runGroups(options({ resume: { failedOnly: true } })))).message).toContain(
-        'план прошлого прогона устарел — файлов нет в выборке: a.spec.ts',
+        'the plan of the previous run is stale: files are not in the selection: a.spec.ts',
       );
     });
 
-    it('частичный прогон (только изменённое) состояния полного не портит', async () => {
+    it('a partial run (changed only) does not spoil the state of a full one', async () => {
       await three();
       const plan = relGroups();
       specs({ 'a.spec.ts': 200 });
@@ -145,8 +145,8 @@ describe('runGroups', () => {
     });
   });
 
-  describe('только изменённое', () => {
-    it('ссылка уходит в выборку, а не в группы; группы — обычный план', async () => {
+  describe('changed only', () => {
+    it('the ref goes into the selection, not into the groups; the groups follow the usual plan', async () => {
       specs({ 'a.spec.ts': 200, 'b.spec.ts': 200 });
       for (const file of ['a.spec.ts', 'b.spec.ts']) {
         writeFileSync(join(root, file), "it('t', f);\n".repeat(200));
@@ -165,7 +165,7 @@ describe('runGroups', () => {
       });
     });
 
-    it('изменённых нет — код 0 и пустой частичный отчёт; без флага пустая выборка — отказ', async () => {
+    it('nothing changed: code 0 and an empty partial report; without the flag an empty selection is refused', async () => {
       specs({});
       await runGroups(options({ changedSince: 'HEAD' }));
       expect(report()).toEqual({
@@ -175,10 +175,10 @@ describe('runGroups', () => {
         testResults: [],
         jestGroups: { tool: 'jest', groups: 0, partial: 'changed-since HEAD' },
       });
-      expect((await failure(runGroups(options()))).message).toContain('пуста');
+      expect((await failure(runGroups(options()))).message).toContain('is empty');
     });
 
-    it('изменённых нет, шарды: у каждого пустая раскладка — jest-groups-merge склеит их в пустой частичный', async () => {
+    it('nothing changed, shards: each has an empty layout: jest-groups-merge will merge them into an empty partial one', async () => {
       specs({});
       const shards = [];
       for (const index of [1, 2]) {
@@ -200,8 +200,8 @@ describe('runGroups', () => {
     });
   });
 
-  describe('шардирование', () => {
-    it('шарды вместе — вся выборка ровно по разу, отпечаток плана одинаков', async () => {
+  describe('sharding', () => {
+    it('the shards together are the whole selection exactly once each, the plan fingerprint is the same', async () => {
       const counts = Object.fromEntries(Array.from({ length: 9 }, (_, index) => [`s${index}.spec.ts`, 1]));
       specs(counts);
       for (const file of Object.keys(counts)) {
@@ -215,11 +215,11 @@ describe('runGroups', () => {
         await runGroups(options({ shard: { index, count: 3 } }));
         const shardFiles = relGroups().flat().sort();
         ran.push(...shardFiles);
-        prints.push(lines.find((line) => line.includes('план '))?.replace(/.* план /, '') ?? '');
-        // Шард — часть набора: без пометки jest-assert-no-skipped принял бы
-        // отчёт одной машины за проверку всего набора.
-        // Отпечаток плана и файлы шарда — для jest-groups-merge.
-        const print = lines.find((line) => line.includes('план '))?.replace(/.* план /, '');
+        prints.push(lines.find((line) => line.includes('plan '))?.replace(/.* plan /, '') ?? '');
+        // A shard is a part of the suite: without the mark jest-assert-no-skipped would accept
+        // the report of one machine as a check of the whole suite.
+        // The plan fingerprint and the shard files are for jest-groups-merge.
+        const print = lines.find((line) => line.includes('plan '))?.replace(/.* plan /, '');
         expect(report().jestGroups).toEqual({
           tool: 'jest',
           groups: 1,
@@ -233,7 +233,7 @@ describe('runGroups', () => {
       expect(new Set(prints).size).toBe(1);
     });
 
-    it('шард 1/1 — весь набор: отчёт не частичный', async () => {
+    it('shard 1/1 is the whole suite: the report is not partial', async () => {
       specs({ 'a.spec.ts': 1, 'b.spec.ts': 1 });
       await runGroups(options({ shard: { index: 1, count: 1 } }));
       expect(relGroups().flat().sort()).toEqual(['a.spec.ts', 'b.spec.ts']);
@@ -242,7 +242,7 @@ describe('runGroups', () => {
       expect(meta).not.toHaveProperty('partial');
     });
 
-    it('шард вместе с «только изменённым» — в пометке обе причины', async () => {
+    it('a shard together with "changed only": both reasons are in the mark', async () => {
       specs({ 'a.spec.ts': 1, 'b.spec.ts': 1 });
       await runGroups(options({ changedSince: 'origin/main', shard: { index: 1, count: 2 } }));
       expect(report().jestGroups).toMatchObject({
@@ -252,10 +252,10 @@ describe('runGroups', () => {
       });
     });
 
-    it('шардов больше, чем файлов, и номер за пределом — отказ', async () => {
+    it('more shards than files, and a number beyond the limit: refused', async () => {
       specs({ 'a.spec.ts': 1 });
       expect((await failure(runGroups(options({ shard: { index: 2, count: 2 } })))).message).toContain(
-        'шард 2/2 пуст',
+        'shard 2/2 is empty',
       );
       expect((await failure(runGroups(options({ shard: { index: 3, count: 2 } })))).message).toContain(
         '--shard 3/2',
@@ -263,8 +263,8 @@ describe('runGroups', () => {
     });
   });
 
-  describe('потолки и защита машины', () => {
-    it('группа снята по времени — отказ раннера, отчёт не записан, остальные не запускались', async () => {
+  describe('ceilings and machine protection', () => {
+    it('a group taken down by time: a runner failure, the report is not written, the others did not start', async () => {
       await three();
       fake.reset();
       fake.outcomes.set(2, 'timeout');
@@ -272,26 +272,26 @@ describe('runGroups', () => {
       expect({ code: error.exitCode, message: error.message }).toEqual({
         code: 2,
         message:
-          'группа 2: снята по потолку времени 5 с (JEST_GROUP_TIMEOUT_S) — зависший тест или незакрытый дескриптор; ' +
-          'кэш сохранён, отчёт не записан',
+          'group 2: taken down by the time ceiling 5 s (JEST_GROUP_TIMEOUT_S): a hanging test or an unclosed handle; ' +
+          'the cache is saved, the report is not written',
       });
       expect(fake.groups()).toHaveLength(2);
       expect(existsSync(join(root, 'out', 'report.json'))).toBe(false);
-      // Потолок передан процессу группы.
+      // The ceiling is passed to the group process.
       expect(fake.calls.filter((call) => call.args.includes('--runTestsByPath'))[0]?.options?.timeoutMs).toBe(
         5_000,
       );
     });
 
-    it('группа снята по памяти — отказ с потолком в МБ', async () => {
+    it('a group taken down by memory: refused with the ceiling in MB', async () => {
       specs({ 'a.spec.ts': 2 });
       fake.outcomes.set(1, 'memory');
       expect(
         (await failure(runGroups(options({ limits: { maxRssBytes: 512 * 2 ** 20 } })))).message,
-      ).toContain('группа 1: снята по потолку памяти 512 МБ (JEST_GROUP_MAX_RSS_MB)');
+      ).toContain('group 1: taken down by the memory ceiling 512 MB (JEST_GROUP_MAX_RSS_MB)');
     });
 
-    it('перед КАЖДОЙ группой — проверка нормы машины; не пришла — ни одной группы', async () => {
+    it('before EACH group the machine normality is checked; if it did not come, not a single group', async () => {
       await three();
       fake.reset();
       let probes = 0;
@@ -322,23 +322,23 @@ describe('runGroups', () => {
         now: () => clock,
       };
       expect((await failure(runGroups(options({ machine: busy })))).message).toContain(
-        'машина не пришла в норму за 1 с',
+        'the machine did not become normal within 1 s',
       );
       expect(fake.groups()).toEqual([]);
     });
 
-    it('подозрение на зависание: порог — 4 × ожидаемого времени группы, не меньше минуты', async () => {
+    it('a suspected hang: the threshold is 4 × the expected group time, no less than a minute', async () => {
       await three();
       const call = fake.calls.find((entry) => entry.args.includes('--runTestsByPath'));
-      // Факт кэша: 200 тестов по 10 мс = 2 с; 4 × 2 с < 60 с — порог минута.
+      // A cache fact: 200 tests of 10 ms = 2 s; 4 × 2 s < 60 s: the threshold is a minute.
       expect(call?.options?.stallAfterMs).toBe(60_000);
       call?.options?.onStall?.(60_000);
       expect(lines).toContain(
-        '[группы jest] группа 1 идёт 60 с при ожидаемых 2 с — похоже на зависший тест (потолок — JEST_GROUP_TIMEOUT_S)',
+        '[jest groups] group 1 has been running for 60 s with an expected 2 s: looks like a hanging test (the ceiling is JEST_GROUP_TIMEOUT_S)',
       );
     });
 
-    it('потолок длительности по плану: тесты по числу в одну группу, по времени — в две', async () => {
+    it('a duration ceiling by the plan: the tests fit one group by number, two by time', async () => {
       specs({ 'a.spec.ts': 100, 'b.spec.ts': 100 });
       for (const file of ['a.spec.ts', 'b.spec.ts']) {
         writeFileSync(join(root, file), "it('t', f);\n".repeat(100));
@@ -346,41 +346,41 @@ describe('runGroups', () => {
       await runGroups(options());
       expect(fake.groups()).toHaveLength(1);
       fake.reset();
-      // Кэш знает по 1 с на файл; потолок 1.5 с разводит их.
+      // The cache knows 1 s per file; a ceiling of 1.5 s separates them.
       await runGroups(options({ limits: { maxDurationMs: 1_500 } }));
       expect(fake.groups()).toHaveLength(2);
     });
 
-    it('процессы, оставшиеся после группы, названы в журнале; пик памяти — в строке группы', async () => {
+    it('processes left after a group are named in the log; the memory peak is in the group line', async () => {
       specs({ 'a.spec.ts': 2 });
       fake.leftovers = true;
       await runGroups(options());
       expect(lines).toContain(
-        '[группы jest] после группы 1 в её группе процессов остались процессы — сняты (утечка из теста?)',
+        '[jest groups] after group 1 processes were left in its process group: taken down (a leak from a test?)',
       );
       expect(
-        lines.some((line) => line.startsWith('[группа 1, 1/1]') && line.endsWith('память до 300 МБ')),
+        lines.some((line) => line.startsWith('[group 1, 1/1]') && line.endsWith('memory up to 300 MB')),
       ).toBe(true);
     });
   });
 
-  describe('план по устаревшему кэшу: потолок — предел ФАКТА', () => {
-    /** `n` вызовов `it`, видимых оценке по тексту. */
+  describe('a plan by a stale cache: the ceiling is the limit of the FACT', () => {
+    /** `n` calls of `it` visible to the text estimate. */
     const visible = (n: number, tag = 'v'): string =>
       Array.from({ length: n }, (_, index) => `it('${tag}${index}', f);\n`).join('');
-    /** Таблица из переменной: оценка по тексту её строк не видит. */
+    /** A table from a variable: the text estimate does not see its rows. */
     const table = (rows: number): string =>
       `const CASES = [\n${Array.from({ length: rows }, (_, index) => `  ['r${index}'],\n`).join('')}];\n` +
       "it.each(CASES)('%s', f);\n";
-    /** Текст ровно `size` байт: хвост — комментарий, чтобы правка не меняла размер. */
+    /** A text of exactly `size` bytes: the tail is a comment, so that an edit does not change the size. */
     const padded = (text: string, size: number): string => {
       const room = size - Buffer.byteLength(text) - 4;
       if (room < 0) {
-        throw new Error(`фикстура длиннее ${size} байт`);
+        throw new Error(`the fixture is longer than ${size} bytes`);
       }
       return `${text}// ${'x'.repeat(room)}\n`;
     };
-    /** Правка файла с заведомо другим mtime (часы файловой системы не участвуют). */
+    /** A file edit with a certainly different mtime (the file system clock does not take part). */
     const edit = (file: string, text: string): void => {
       const path = join(root, file);
       const before = statSync(path).mtimeMs;
@@ -396,7 +396,7 @@ describe('runGroups', () => {
           ),
         ) as { files: Record<string, Record<string, unknown>> }
       ).files[file];
-    /** Два прогона: кэш знает факты, план — по ним. a — 150 видимых, b — 10 видимых и 120 строк таблицы. */
+    /** Two runs: the cache knows the facts, the plan is by them. a has 150 visible, b has 10 visible and 120 table rows. */
     const known = async (bText: string): Promise<void> => {
       specs({ 'a.spec.ts': 150, 'b.spec.ts': 130 });
       writeFileSync(join(root, 'a.spec.ts'), visible(150));
@@ -405,16 +405,16 @@ describe('runGroups', () => {
       fake.reset();
       lines = [];
       await runGroups(options());
-      // Контроль: кэш верен — план равен факту (150 + 130 = 280 ≤ 285), одна группа, без строк о превышении.
+      // Control: the cache is correct: the plan equals the fact (150 + 130 = 280 ≤ 285), one group, no excess lines.
       expect(relGroups()).toEqual([['a.spec.ts', 'b.spec.ts']]);
-      expect(lines.filter((line) => line.includes('вышло'))).toEqual([]);
+      expect(lines.filter((line) => line.includes('came out'))).toEqual([]);
       fake.reset();
       lines = [];
     };
 
-    it('в недооценённый файл добавили видимые тесты, размер прежний — план растёт с калибровкой файла', async () => {
-      // Так было дважды: факт кэша 130, оценка по тексту 11 (таблица не видна);
-      // +25 тестов давали план max(130, 1.25 × 36) = 130, группа выходила 305.
+    it('visible tests were added to an underestimated file, the size is the same: the plan grows with the file calibration', async () => {
+      // This happened twice: a cache fact of 130, a text estimate of 11 (the table is not visible);
+      // +25 tests gave a plan of max(130, 1.25 × 36) = 130, the group came out at 305.
       await known(padded(visible(10) + table(120), 4_000));
       edit('b.spec.ts', padded(visible(10) + visible(25, 'n') + table(120), 4_000));
       fake.counts[join(root, 'b.spec.ts')] = 155;
@@ -422,10 +422,10 @@ describe('runGroups', () => {
       await runGroups(options());
 
       expect(relGroups()).toEqual([['b.spec.ts'], ['a.spec.ts']]);
-      expect(lines.filter((line) => line.includes('вышло'))).toEqual([]);
+      expect(lines.filter((line) => line.includes('came out'))).toEqual([]);
     });
 
-    it('в таблицу добавили строки, оценка по тексту прежняя — план растёт с размером файла', async () => {
+    it('rows were added to a table, the text estimate is the same: the plan grows with the file size', async () => {
       await known(visible(10) + table(120));
       edit('b.spec.ts', visible(10) + table(155));
       fake.counts[join(root, 'b.spec.ts')] = 165;
@@ -433,12 +433,12 @@ describe('runGroups', () => {
       await runGroups(options());
 
       expect(relGroups()).toEqual([['b.spec.ts'], ['a.spec.ts']]);
-      expect(lines.filter((line) => line.includes('вышло'))).toEqual([]);
+      expect(lines.filter((line) => line.includes('came out'))).toEqual([]);
     });
 
-    it('ложное срабатывание: файл только тронут (mtime другой, текст тот же) — план равен факту', async () => {
-      // c переоценён текстом (140 видимых, факт 130): прежнее «большее из факта и
-      // оценки × 1.25» дало бы 175 и лишнюю группу на каждый git checkout.
+    it('a false alarm: the file was only touched (a different mtime, the same text): the plan equals the fact', async () => {
+      // c is overestimated by the text (140 visible, a fact of 130): the old "larger of the fact and
+      // the estimate × 1.25" would give 175 and an extra group on every git checkout.
       specs({ 'a.spec.ts': 150, 'c.spec.ts': 130 });
       writeFileSync(join(root, 'a.spec.ts'), visible(150));
       writeFileSync(join(root, 'c.spec.ts'), visible(140));
@@ -452,14 +452,14 @@ describe('runGroups', () => {
 
       await runGroups(options({ dryRun: true }));
 
-      expect(lines).toContain('группа 1: файлов 2, тестов по плану 280');
+      expect(lines).toContain('group 1: files 2, planned tests 280');
     });
 
     it.each([
-      ['таблица из переменной', "it.each(ROWS)('%s', f);\n"],
-      ['ни одного видимого теста (тесты строит помощник)', 'rules.all(config);\n'],
+      ['a table from a variable', "it.each(ROWS)('%s', f);\n"],
+      ['not a single visible test (the tests are built by a helper)', 'rules.all(config);\n'],
     ])(
-      'файл без истории, число тестов которого текст не показывает (%s), — группой из одного',
+      'a file without history whose number of tests the text does not show (%s): a group of one',
       async (_case, text) => {
         specs({ 'a.spec.ts': 150, 'd.spec.ts': 200 });
         writeFileSync(join(root, 'a.spec.ts'), visible(150));
@@ -471,8 +471,8 @@ describe('runGroups', () => {
       },
     );
 
-    it('после прогона — сверка факта с потолком: превышение названо по файлам, отказ после ВСЕХ групп, кэш обновлён', async () => {
-      // a и b недооценены текстом (140 и 80 видимых против 200 и 150): план 275, факт 350.
+    it('after the run the fact is checked against the ceiling: the excess is named by files, a refusal after ALL groups, the cache is updated', async () => {
+      // a and b are underestimated by the text (140 and 80 visible against 200 and 150): a plan of 275, a fact of 350.
       specs({ 'a.spec.ts': 200, 'b.spec.ts': 150, 'c.spec.ts': 40 });
       writeFileSync(join(root, 'a.spec.ts'), visible(140));
       writeFileSync(join(root, 'b.spec.ts'), visible(80));
@@ -483,32 +483,32 @@ describe('runGroups', () => {
       expect(relGroups()).toEqual([['a.spec.ts', 'b.spec.ts'], ['c.spec.ts']]);
       expect(error.exitCode).toBe(2);
       expect(error.message).toContain(
-        'группа 1: 350 тестов (план 275) — больше плана: a.spec.ts 200 (план 175), b.spec.ts 150 (план 100)',
+        'group 1: 350 tests (plan 275): more than planned: a.spec.ts 200 (plan 175), b.spec.ts 150 (plan 100)',
       );
-      // Строка — сразу после группы, а не только в итоге.
-      expect(lines.findIndex((line) => line.includes('группа 1: 350 тестов'))).toBeLessThan(
-        lines.findIndex((line) => line.startsWith('[группа 2,')),
+      // The line comes right after the group, not only in the summary.
+      expect(lines.findIndex((line) => line.includes('group 1: 350 tests'))).toBeLessThan(
+        lines.findIndex((line) => line.startsWith('[group 2,')),
       );
       expect(report().numTotalTests).toBe(390);
       expect([cacheEntry('a.spec.ts')?.tests, cacheEntry('c.spec.ts')?.tests]).toEqual([200, 40]);
-      // Следующий план — по фактам: без превышения и без отказа.
+      // The next plan is by the facts: without an excess and without a refusal.
       fake.reset();
       lines = [];
       await runGroups(options());
       expect(relGroups()).toEqual([['a.spec.ts', 'c.spec.ts'], ['b.spec.ts']]);
     });
 
-    it('превышение при выключенной строгости (strictCeiling: false) — строка в журнале, код 0', async () => {
+    it('an excess with strictness turned off (strictCeiling: false): a log line, code 0', async () => {
       specs({ 'a.spec.ts': 200, 'b.spec.ts': 150 });
       writeFileSync(join(root, 'a.spec.ts'), visible(140));
       writeFileSync(join(root, 'b.spec.ts'), visible(80));
 
       await runGroups(options({ strictCeiling: false }));
 
-      expect(lines.some((line) => line.includes('группа 1: 350 тестов (план 275)'))).toBe(true);
+      expect(lines.some((line) => line.includes('group 1: 350 tests (plan 275)'))).toBe(true);
     });
 
-    it('упали тесты И превышен потолок — код 1 (упавшие тесты), превышение в журнале', async () => {
+    it('tests failed AND the ceiling is exceeded: code 1 (failed tests), the excess in the log', async () => {
       specs({ 'a.spec.ts': 200, 'b.spec.ts': 150 });
       writeFileSync(join(root, 'a.spec.ts'), visible(140));
       writeFileSync(join(root, 'b.spec.ts'), visible(80));
@@ -517,28 +517,28 @@ describe('runGroups', () => {
       const error = await failure(runGroups(options()));
 
       expect(error.exitCode).toBe(1);
-      expect(lines.some((line) => line.includes('группа 1: 350 тестов (план 275)'))).toBe(true);
+      expect(lines.some((line) => line.includes('group 1: 350 tests (plan 275)'))).toBe(true);
     });
 
-    it('возобновление по старому плану, когда файл вырос, — отказ до запуска: нужен полный прогон', async () => {
+    it('resuming by an old plan when a file grew: refused before starting: a full run is required', async () => {
       await known(padded(visible(10) + table(120), 4_000));
       edit('b.spec.ts', padded(visible(10) + visible(25, 'n') + table(120), 4_000));
       fake.counts[join(root, 'b.spec.ts')] = 155;
 
       const error = await failure(runGroups(options({ resume: { fromGroup: 1 } })));
 
-      expect(error.message).toContain('группа 1 прошлого плана вышла бы за потолок 300');
-      expect(error.message).toContain('нужен полный прогон');
+      expect(error.message).toContain('group 1 of the previous plan would exceed the ceiling 300');
+      expect(error.message).toContain('a full run is required');
       expect(fake.groups()).toEqual([]);
     });
 
-    it('потолок длительности: ожидаемое время выросшего файла растёт вместе с числом тестов', async () => {
+    it('the duration ceiling: the expected time of a grown file grows together with the number of tests', async () => {
       specs({ 'a.spec.ts': 10, 'b.spec.ts': 10 });
       writeFileSync(join(root, 'a.spec.ts'), visible(10));
       writeFileSync(join(root, 'b.spec.ts'), visible(10));
       await runGroups(options());
       fake.reset();
-      // Кэш: по 100 мс на файл; потолок 250 мс вмещает оба.
+      // The cache: 100 ms per file; a ceiling of 250 ms holds both.
       await runGroups(options({ limits: { maxDurationMs: 250 } }));
       expect(relGroups()).toEqual([['a.spec.ts', 'b.spec.ts']]);
       edit('a.spec.ts', visible(20));
@@ -547,18 +547,18 @@ describe('runGroups', () => {
 
       await runGroups(options({ limits: { maxDurationMs: 250 } }));
 
-      // 200 мс (вдвое больше тестов) + 100 мс > 250 мс.
+      // 200 ms (twice as many tests) + 100 ms > 250 ms.
       expect(relGroups()).toEqual([['a.spec.ts'], ['b.spec.ts']]);
     });
 
-    it('в кэш с фактом ложится оценка по тексту того же содержимого — калибровка следующего плана', async () => {
+    it('the text estimate of the same content goes into the cache with the fact: a calibration of the next plan', async () => {
       await known(visible(10) + table(120));
-      // Оценка без TypeScript: 10 видимых + it.each = 11; факт 130.
+      // An estimate without TypeScript: 10 visible + it.each = 11; the fact is 130.
       expect(cacheEntry('b.spec.ts')).toMatchObject({ tests: 130, estimate: 11 });
       expect(cacheEntry('a.spec.ts')).toMatchObject({ tests: 150, estimate: 150 });
     });
 
-    it('пока файл не менялся, оценка из записи переносится, а не пересчитывается (калибровка привязана к содержимому)', async () => {
+    it('while the file did not change, the estimate from the entry is carried over instead of being recomputed (the calibration is tied to the content)', async () => {
       await known(visible(10) + table(120));
       const path = join(
         root,
@@ -570,7 +570,7 @@ describe('runGroups', () => {
       const cache = JSON.parse(readFileSync(path, 'utf8')) as {
         files: Record<string, Record<string, unknown>>;
       };
-      // Оценка, записанная прошлой версией оценщика, отличается от нынешней (11).
+      // An estimate written by an earlier estimator version differs from the current one (11).
       cache.files['b.spec.ts'] = { ...cache.files['b.spec.ts'], estimate: 7 };
       writeFileSync(path, JSON.stringify(cache));
 
@@ -580,8 +580,8 @@ describe('runGroups', () => {
     });
   });
 
-  describe('сверка отчёта', () => {
-    it('файл в двух проектах jest: две копии в своей группе — законно, факт — сумма', async () => {
+  describe('checking the report', () => {
+    it('a file in two jest projects: two copies in its group are legitimate, the fact is the sum', async () => {
       specs({ 'a.spec.ts': 3, 'b.spec.ts': 1 });
       fake.copies[join(root, 'a.spec.ts')] = 2;
       fake.projects = 2;
@@ -594,48 +594,50 @@ describe('runGroups', () => {
         ),
       ) as { files: Record<string, { tests: number }> };
       expect(cache.files['a.spec.ts']?.tests).toBe(6);
-      // Число проектов спрошено у jest один раз — только когда копия встретилась.
+      // The number of projects is asked from jest once, only when a copy appeared.
       expect(fake.calls.filter((call) => call.args.includes('--showConfig'))).toHaveLength(1);
     });
 
-    it('две копии при одном проекте — позиционный путь в команде: отказ «выполнены дважды»', async () => {
+    it('two copies with one project: a positional path in the command: refused as "executed twice"', async () => {
       specs({ 'a.spec.ts': 3 });
       fake.copies[join(root, 'a.spec.ts')] = 2;
-      expect((await failure(runGroups(options()))).message).toContain('выполнены дважды: a.spec.ts');
+      expect((await failure(runGroups(options()))).message).toContain('executed twice: a.spec.ts');
     });
 
-    it('путь спеки в самой команде jest — отказ ДО запуска групп, а не после двойного прогона', async () => {
-      // Позиционный путь jest берёт ВМЕСТЕ с путями группы: файл гонится
-      // дважды, двумя воркерами разом. Отказ после прогона — уже поздно:
-      // двойная нагрузка на машину случилась (замер 15.11: 8 тестов вместо 4).
+    it('a spec path in the jest command itself: refused BEFORE the groups start, not after a double run', async () => {
+      // jest takes a positional path TOGETHER with the group paths: the file runs
+      // twice, with two workers at once. A refusal after the run is already too late:
+      // the double load on the machine has happened (measured on 15.11: 8 tests instead of 4).
       specs({ 'a.spec.ts': 3, 'b.spec.ts': 2 });
       const error = await failure(runGroups(options({ command: ['jest', 'a.spec.ts', './b.spec.ts'] })));
-      expect(error.message).toContain('пути спек в команде jest: a.spec.ts, b.spec.ts');
+      expect(error.message).toContain('spec paths in the jest command: a.spec.ts, b.spec.ts');
       expect(fake.groups()).toEqual([]);
     });
 
-    it('позиционный аргумент, не являющийся спекой выборки (каталог), — не отказ', async () => {
+    it('a positional argument that is not a selection spec (a directory) is not a refusal', async () => {
       specs({ 'a.spec.ts': 3 });
       await runGroups(options({ command: ['jest', '.'] }));
       expect(fake.groups()).toHaveLength(1);
     });
 
-    it('файл не своей группы в отчёте — отказ (фильтр путей захватил чужой файл)', async () => {
+    it('a file of another group in the report: refused (the path filter captured a foreign file)', async () => {
       specs({ 'a.spec.ts': 3 });
       writeFileSync(join(root, 'stray.spec.ts'), '');
       fake.extra = [join(root, 'stray.spec.ts')];
       expect((await failure(runGroups(options()))).message).toContain(
-        'файлы выполнены не в своей группе: stray.spec.ts',
+        'files executed outside their group: stray.spec.ts',
       );
     });
 
-    it('покрытие, включённое конфигом, без слияния — отказ с объяснением', async () => {
+    it('coverage enabled by the config without merging: refused with an explanation', async () => {
       specs({ 'a.spec.ts': 3 });
       fake.reportExtra = { coverageMap: {} };
-      expect((await failure(runGroups(options()))).message).toContain('покрытие собирается конфигом проекта');
+      expect((await failure(runGroups(options()))).message).toContain(
+        'coverage is collected by the project config',
+      );
     });
 
-    it('JUnit по всем группам — один файл', async () => {
+    it('JUnit for all groups: one file', async () => {
       specs({ 'a.spec.ts': 200, 'b.spec.ts': 200 });
       await runGroups(options({ junitTo: join(root, 'out', 'junit.xml') }));
       const xml = readFileSync(join(root, 'out', 'junit.xml'), 'utf8');
@@ -646,8 +648,8 @@ describe('runGroups', () => {
     });
   });
 
-  describe('порог покрытия по слитому покрытию', () => {
-    /** Покрытие группы: каждый её файл покрывает свой исходник, чужие — нет. */
+  describe('the coverage threshold over the merged coverage', () => {
+    /** Group coverage: each of its files covers its own source, not the others. */
     const coverage = (sources: Record<string, string>) => (files: readonly string[]) =>
       Object.fromEntries(
         Object.entries(sources).map(([spec, source]) => [
@@ -664,7 +666,7 @@ describe('runGroups', () => {
 
     beforeEach(() => {
       specs({ 'a.spec.ts': 200, 'b.spec.ts': 200 });
-      // Текст на 200 тестов: оценка 250 разводит спеки по группам уже в первом прогоне.
+      // A text of 200 tests: an estimate of 250 spreads the specs over groups already in the first run.
       for (const file of ['a.spec.ts', 'b.spec.ts']) {
         writeFileSync(join(root, file), "it('t', f);\n".repeat(200));
       }
@@ -674,7 +676,7 @@ describe('runGroups', () => {
       });
     });
 
-    it('каждая группа видит 50 %, слитое — 100 %: порог 90 % выполнен; в группах порог снят', async () => {
+    it('each group sees 50 %, the merged one 100 %: the 90 % threshold is met; the threshold is removed in the groups', async () => {
       fake.threshold = { global: { lines: 90 } };
       await runGroups(options({ mergeCoverageTo: join(root, 'cov', 'coverage-final.json') }));
       expect(fake.groups()).toHaveLength(2);
@@ -688,11 +690,11 @@ describe('runGroups', () => {
       ['30.5.2', 'Jest: Coverage for lines (50%) does not meet "global" threshold (90%)'],
       [undefined, 'Jest: Coverage for lines (50%) does not meet "global" threshold (90%)'],
     ])(
-      'слитое ниже порога — отказ (код 1) тем же текстом, что у jest %s из --showConfig',
+      'the merged one is below the threshold: refused (code 1) with the same text as jest %s from --showConfig',
       async (version, message) => {
         fake.threshold = { global: { lines: 90 } };
         fake.version = version;
-        fake.coverageOf = coverage({ [join(root, 'a.spec.ts')]: '/src/a.ts', '/никем': '/src/b.ts' });
+        fake.coverageOf = coverage({ [join(root, 'a.spec.ts')]: '/src/a.ts', '/nobody': '/src/b.ts' });
         const error = await failure(
           runGroups(options({ mergeCoverageTo: join(root, 'cov', 'coverage-final.json') })),
         );
@@ -700,20 +702,24 @@ describe('runGroups', () => {
       },
     );
 
-    it('частичный прогон — порог не сверяется, и это названо', async () => {
+    it('a partial run: the threshold is not checked, and this is named', async () => {
       fake.threshold = { global: { lines: 90 } };
-      fake.coverageOf = coverage({ [join(root, 'a.spec.ts')]: '/src/a.ts', '/никем': '/src/b.ts' });
+      fake.coverageOf = coverage({ [join(root, 'a.spec.ts')]: '/src/a.ts', '/nobody': '/src/b.ts' });
       await runGroups(options({ mergeCoverageTo: join(root, 'cov', 'c.json'), changedSince: 'main' }));
-      expect(lines).toContain('[группы jest] порог покрытия не сверяется: прогон покрыл не весь набор');
+      expect(lines).toContain(
+        '[jest groups] the coverage threshold is not checked: the run did not cover the whole suite',
+      );
     });
 
-    it('шард из двух видит 50 % — порог не сверяется; шард 1/1 — весь набор, порог сверяется', async () => {
+    it('a shard of two sees 50 %: the threshold is not checked; shard 1/1 is the whole suite, the threshold is checked', async () => {
       fake.threshold = { global: { lines: 90 } };
-      fake.coverageOf = coverage({ [join(root, 'a.spec.ts')]: '/src/a.ts', '/никем': '/src/b.ts' });
+      fake.coverageOf = coverage({ [join(root, 'a.spec.ts')]: '/src/a.ts', '/nobody': '/src/b.ts' });
       await runGroups(
         options({ mergeCoverageTo: join(root, 'cov', 'c.json'), shard: { index: 1, count: 2 } }),
       );
-      expect(lines).toContain('[группы jest] порог покрытия не сверяется: прогон покрыл не весь набор');
+      expect(lines).toContain(
+        '[jest groups] the coverage threshold is not checked: the run did not cover the whole suite',
+      );
 
       const error = await failure(
         runGroups(options({ mergeCoverageTo: join(root, 'cov', 'c.json'), shard: { index: 1, count: 1 } })),
@@ -723,8 +729,8 @@ describe('runGroups', () => {
     });
   });
 
-  describe('слияние покрытия vitest (--merge-reports)', () => {
-    /** Поддельный vitest: выборка, группа (отчёт и blob), слияние — по заданному исходу. */
+  describe('vitest coverage merging (--merge-reports)', () => {
+    /** A fake vitest: the selection, a group (a report and a blob), the merge by a given outcome. */
     const vitest =
       (merge: ProcessResult): ProcessRunner =>
       async (_executable, args) => {
@@ -764,26 +770,28 @@ describe('runGroups', () => {
       );
     };
 
-    it('слияние снято по потолку времени — отказ раннера с причиной, а не «порог не выполнен»', async () => {
+    it('the merge was taken down by the time ceiling: a runner refusal with a reason, not "the threshold is not met"', async () => {
       const error = await failure(runVitest({ status: null, stdout: '', outcome: 'timeout' }));
       expect(error.exitCode).toBe(2);
-      expect(error.message).toContain('слияние покрытия (vitest --merge-reports) снято по потолку времени');
+      expect(error.message).toContain(
+        'coverage merging (vitest --merge-reports) was taken down by the time ceiling',
+      );
     });
 
-    it('код 1 при зелёных тестах — порог не выполнен (код 1); код 0 — покрытие записано', async () => {
+    it('code 1 with green tests: the threshold is not met (code 1); code 0: the coverage is written', async () => {
       const failed = await failure(runVitest({ status: 1, stdout: '', outcome: 'exited' }));
       expect(failed.exitCode).toBe(1);
-      expect(failed.message).toContain('порог покрытия не выполнен');
+      expect(failed.message).toContain('the coverage threshold is not met');
       await runVitest({ status: 0, stdout: '', outcome: 'exited' });
       expect(existsSync(join(root, 'cov', 'c.json'))).toBe(true);
     });
   });
 
-  describe('подсчёт без выполнения (--collect-tests)', () => {
+  describe('counting without running (--collect-tests)', () => {
     const collectCalls = () => fake.calls.filter((call) => call.args.includes('--collectTests'));
 
-    it('пачки не длиннее бюджета командной строки — как группы', async () => {
-      // Длинный каталог — чтобы пути не влезли в одну пачку и на системе с коротким tmp (Linux CI).
+    it('batches no longer than the command line budget, like groups', async () => {
+      // A long directory, so that the paths do not fit into one batch even on a system with a short tmp (Linux CI).
       const deep = 'd'.repeat(120);
       mkdirSync(join(root, deep));
       specs(Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`${deep}/s${index}.spec.ts`, 2])));
@@ -800,7 +808,7 @@ describe('runGroups', () => {
       ).toHaveLength(6);
     });
 
-    it('подсчёт не собирает покрытие: флаги покрытия команды сняты, --coverage=false', async () => {
+    it('counting does not collect coverage: the coverage flags of the command are removed, --coverage=false', async () => {
       specs({ 'a.spec.ts': 2 });
       fake.coverageOf = () => ({});
       await runGroups(
@@ -816,18 +824,18 @@ describe('runGroups', () => {
       expect(call?.args.some((arg) => arg.startsWith('--coverageThreshold'))).toBe(false);
     });
 
-    it('пробный прогон файлы не загружает: подсчёт пропущен, и это названо', async () => {
+    it('a dry run does not load files: counting is skipped, and this is named', async () => {
       specs({ 'a.spec.ts': 2 });
       await runGroups(options({ collectTests: true, dryRun: true }));
       expect(collectCalls()).toEqual([]);
-      expect(lines.join('\n')).toContain('подсчёт без выполнения (--collect-tests) пропущен');
+      expect(lines.join('\n')).toContain('counting without running (--collect-tests) is skipped');
     });
 
-    it('подсчёт снят по потолку времени — причина названа, план прежний', async () => {
+    it('counting taken down by the time ceiling: the reason is named, the plan is the old one', async () => {
       specs({ 'a.spec.ts': 2 });
       fake.outcomes.set(1, 'timeout');
       await runGroups(options({ collectTests: true }));
-      expect(lines.join('\n')).toContain('подсчёт без выполнения не удался: снят по потолку времени');
+      expect(lines.join('\n')).toContain('counting without running failed: taken down by the time ceiling');
     });
   });
 });

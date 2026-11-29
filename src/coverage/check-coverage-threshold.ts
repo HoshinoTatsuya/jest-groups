@@ -7,15 +7,15 @@ import { percentThresholdFailure } from './percent-threshold-failure';
 import { summarizeCoverage } from './summarize-coverage';
 
 /**
- * Порог покрытия по СЛИТОМУ покрытию — с той же семантикой и тем же текстом
- * отказа, что у jest (`CoverageReporter._checkThreshold`, jest 30; текст
- * процентного порога — по `jestVersion`, см. `percentThresholdFailure`): группы
- * `global`, путь (каталог или файл, от корня проекта) и glob (порог КАЖДОМУ
- * файлу); положительное число — процент, отрицательное — потолок непокрытых.
- * Файл, попавший в путь или glob, в `global` не считается. Порог в группах
- * раннер снимает: каждая видела бы свою часть покрытия и падала ложно
- * («90% not met: 25%» при 100 % у полного набора), а остальные группы не
- * запускались. Пустой ответ — порог выполнен.
+ * The coverage threshold over the MERGED coverage, with the same semantics and the same failure
+ * text as jest's (`CoverageReporter._checkThreshold`, jest 30; the text of the
+ * percent threshold depends on `jestVersion`, see `percentThresholdFailure`): the groups
+ * `global`, a path (a directory or a file, from the project root) and a glob (a threshold for EACH
+ * file); a positive number is a percentage, a negative one is a ceiling of uncovered items.
+ * A file matched by a path or a glob is not counted in `global`. The runner removes the threshold
+ * from the groups: each one would see its own part of the coverage and fail falsely
+ * ("90% not met: 25%" with 100 % for the full suite), and the other groups would not
+ * start. An empty answer means the threshold is met.
  */
 export const checkCoverageThreshold = (
   coverage: Readonly<Record<string, FileCoverage>>,

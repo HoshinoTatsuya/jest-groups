@@ -2,7 +2,7 @@ import { statSync } from 'node:fs';
 
 import type { FileStamp } from '../types/file-stamp.type';
 
-/** Отпечаток файла для свежести кэша; файла нет — null. */
+/** The file fingerprint for cache freshness; no file gives null. */
 export const readFileStamp = (path: string): FileStamp | null => {
   try {
     const stat = statSync(path);

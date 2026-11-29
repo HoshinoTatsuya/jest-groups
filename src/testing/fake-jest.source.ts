@@ -1,4 +1,4 @@
-/** Поддельный jest: файлы и число тестов — из FAKE_COUNTS (путь → n). */
+/** A fake jest: files and the number of tests come from FAKE_COUNTS (path → n). */
 export const FAKE_JEST = `
 const fs = require('node:fs');
 const args = process.argv.slice(2);
@@ -7,7 +7,7 @@ const mult = args.includes('--config=db') ? 20 : 1;
 if (args.includes('--showConfig')) {
   const projects = Number(process.env.FAKE_PROJECTS || 1);
   const threshold = process.env.FAKE_THRESHOLD ? JSON.parse(process.env.FAKE_THRESHOLD) : undefined;
-  console.log('строка шума перед конфигом');
+  console.log('a noise line before the config');
   console.log(JSON.stringify({ configs: Array.from({ length: projects }, () => ({})), globalConfig: { coverageThreshold: threshold } }, null, 2));
   process.exit(0);
 }
@@ -17,14 +17,14 @@ if (args.includes('--listTests')) {
     process.on('SIGTERM', () => { log({ event: 'term' }); if (!process.env.FAKE_IGNORE_TERM) process.exit(143); });
     setTimeout(() => { log({ event: 'self-exit' }); process.exit(9); }, 20000);
     if (process.env.FAKE_LIST_ESCAPE) {
-      // Процесс, сбежавший из группы (своя сессия), держит stdout выборки.
+      // A process that escaped the group (its own session) holds the selection stdout.
       const escaped = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { detached: true, stdio: ['ignore', 'inherit', 'ignore'] });
       log({ event: 'escaped', pid: escaped.pid });
     }
     log({ event: 'hanging', pid: process.pid });
     return;
   }
-  console.log('строка шума перед списком');
+  console.log('a noise line before the list');
   const only = process.env.FAKE_ONLY ? process.env.FAKE_ONLY.split(',') : null;
   console.log(JSON.stringify(Object.keys(counts).filter((f) => !only || only.includes(f))));
   process.exit(0);
@@ -35,21 +35,21 @@ const log = (entry) => fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify(en
 log({ event: 'start', pid: process.pid, files, workers: args.find((a) => a.startsWith('--maxWorkers=')), argv: args.join(' ').length });
 if (process.env.FAKE_HANG && files.includes(process.env.FAKE_HANG)) {
   process.on('SIGTERM', () => { log({ event: 'term' }); if (!process.env.FAKE_IGNORE_TERM) process.exit(143); });
-  // Сироту, если тест упадёт до сигнала, убирает таймер, а не человек.
+  // If the test fails before the signal, the orphan is removed by a timer, not by a human.
   setTimeout(() => { log({ event: 'self-exit' }); process.exit(9); }, 20000);
   log({ event: 'hanging', pid: process.pid });
   return;
 }
 if (process.env.FAKE_ALLOC_MB) {
-  // Тяжёлая спека: память занята и тронута (иначе RSS не растёт), процесс ждёт.
-  // Буфер обязан оставаться достижимым: иначе сборщик мусора освободит его, и на Linux (glibc
-  // возвращает большой блок системе) RSS упадёт раньше замера — тест проверял бы не то.
-  // И страницы обязаны оставаться горячими: macOS под давлением памяти сжимает или выгружает
-  // нетронутые страницы меньше чем за секунду (замер: 400 МБ буфера — 310 МБ RSS, через
-  // 0,5 с — 43 МБ; с касанием каждой страницы раз в 50 мс — 447 МБ всё время), и потолок
-  // RSS срабатывал только когда опрос успевал поймать первое мгновение.
-  // FAKE_ALLOC_COLD — страницы тронуты один раз и больше нет: так ведёт себя память, которую
-  // тест занял и забыл, и ровно её macOS под нехваткой памяти сжимает. Потолок обязан видеть и её.
+  // A heavy spec: memory is taken and touched (otherwise RSS does not grow), the process waits.
+  // The buffer must stay reachable: otherwise the garbage collector frees it, and on Linux (glibc
+  // returns a large block to the system) RSS drops before the measurement: the test would check the wrong thing.
+  // And the pages must stay hot: macOS under memory pressure compresses or swaps out
+  // untouched pages in less than a second (measured: a 400 MB buffer gives 310 MB RSS, after
+  // 0.5 s 43 MB; touching every page every 50 ms gives 447 MB all the time), and the RSS
+  // ceiling fired only when the poll managed to catch the first moment.
+  // FAKE_ALLOC_COLD: the pages are touched once and never again: this is how memory behaves that
+  // a test took and forgot, and exactly that is what macOS compresses under memory shortage. The ceiling must see it too.
   const held = Buffer.alloc(Number(process.env.FAKE_ALLOC_MB) * 1024 * 1024, 1);
   let stamp = 0;
   if (!process.env.FAKE_ALLOC_COLD) setInterval(() => {
@@ -61,11 +61,11 @@ if (process.env.FAKE_ALLOC_MB) {
   return;
 }
 if (process.env.FAKE_LEAK) {
-  // Тест оставил процесс: потомок без detached — в группе процессов jest.
+  // The test left a process: a child without detached is in the jest process group.
   const leaked = require('node:child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'ignore' });
   log({ event: 'leak', pid: leaked.pid });
 }
-// Отчёт, обрезанный посреди записи (jest убит, полный диск), и отчёт, не записанный вовсе.
+// A report truncated in the middle of writing (jest killed, a full disk), and a report not written at all.
 if (process.env.FAKE_REPORT === 'truncated') {
   fs.writeFileSync(out, '{"numTotalTests": 3, "testRes');
   process.exit(0);

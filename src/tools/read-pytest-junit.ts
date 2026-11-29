@@ -6,11 +6,11 @@ import type { JestReport } from '../types/jest-report.type';
 import type { JsonFileRead } from '../types/json-file-read.type';
 
 /**
- * Отчёт группы pytest (JUnit XML, `junit_family=xunit1` — с атрибутом `file`)
- * в форме `jest --json`: сьют на файл, тест — `passed`/`failed`/`skipped`.
- * Так дальше работают общие проверки раннера и `jest-assert-no-skipped`:
- * xfail pytest пишет пропуском — и это пропуск (непроверенное). Тест без
- * `file` (ошибка сбора модуля) — сьют, упавший без тестов: «не загрузился».
+ * A pytest group report (JUnit XML, `junit_family=xunit1`, with the `file` attribute)
+ * in the `jest --json` shape: a suite per file, a test is `passed`/`failed`/`skipped`.
+ * This way the shared runner checks and `jest-assert-no-skipped` work on it further:
+ * pytest writes xfail as a skip, and it is a skip (unchecked). A test without
+ * `file` (a module collection error) is a suite that failed without tests: "did not load".
  */
 export const readPytestJunit = (path: string, root: string): JsonFileRead<JestReport> => {
   let xml: string;
@@ -20,10 +20,10 @@ export const readPytestJunit = (path: string, root: string): JsonFileRead<JestRe
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
       return { kind: JSON_FILE_READ.missing };
     }
-    return { kind: JSON_FILE_READ.invalid, reason: `не прочитан: ${String(error)}` };
+    return { kind: JSON_FILE_READ.invalid, reason: `could not be read: ${String(error)}` };
   }
   if (!/<\/testsuites>\s*$/.test(xml) && !/<\/testsuite>\s*$/.test(xml)) {
-    return { kind: JSON_FILE_READ.invalid, reason: `не JUnit XML — обрезан? (${xml.length} байт)` };
+    return { kind: JSON_FILE_READ.invalid, reason: `not JUnit XML; truncated? (${xml.length} bytes)` };
   }
   const decodeXml = (text: string): string =>
     text
@@ -58,7 +58,7 @@ export const readPytestJunit = (path: string, root: string): JsonFileRead<JestRe
     if (file === undefined) {
       const modulePath = resolve(root, `${name.replaceAll('.', '/')}.py`);
       const suite = suites.get(modulePath) ?? { assertions: [], broken: null, ms: 0 };
-      suites.set(modulePath, { ...suite, broken: message || 'ошибка сбора модуля' });
+      suites.set(modulePath, { ...suite, broken: message || 'module collection error' });
       continue;
     }
     const key = resolve(root, file);

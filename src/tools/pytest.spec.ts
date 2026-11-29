@@ -8,7 +8,7 @@ import { PYTEST_TOOL } from './pytest.tool';
 import { readPytestJunit } from './read-pytest-junit';
 
 describe('parsePytestCollectOutput', () => {
-  it('-q: запись на каждый тест — число тестов файла точное; хвост сводки не мешает', () => {
+  it('-q: an entry for every test: the number of tests of a file is exact; the summary tail does not interfere', () => {
     const stdout =
       'tests/test_one.py::test_a\ntests/test_one.py::test_p[1]\ntests/test_one.py::TestK::test_m\n' +
       'tests/test_two.py::test_b\n\n4 tests collected in 0.01s\n';
@@ -20,7 +20,7 @@ describe('parsePytestCollectOutput', () => {
     ]);
   });
 
-  it('-qq (в команде уже есть -q): «путь: N»', () => {
+  it('-qq (the command already has -q): "path: N"', () => {
     expect(parsePytestCollectOutput('tests/test_one.py: 2\ntests/b.py: 1\n')).toEqual([
       'tests/test_one.py',
       'tests/test_one.py',
@@ -28,15 +28,15 @@ describe('parsePytestCollectOutput', () => {
     ]);
   });
 
-  it('тестов нет — пустая выборка; вывода той формы нет — null (отказ, а не «пусто»)', () => {
+  it('no tests: an empty selection; no output of that form: null (a failure, not "empty")', () => {
     expect(parsePytestCollectOutput('\nno tests collected in 0.01s\n')).toEqual([]);
     expect(parsePytestCollectOutput('<Module tests/test_one.py>\n  <Function test_a>\n')).toBeNull();
-    // Предупреждение с одним двоеточием и номером строки — не тест.
+    // A warning with one colon and a line number is not a test.
     expect(parsePytestCollectOutput('tests/a.py:3: PytestWarning: x\n')).toBeNull();
   });
 });
 
-describe('флаги раннера в команде pytest', () => {
+describe('runner flags in a pytest command', () => {
   const owned = (args: string[]) => findOwnedFlags(args, PYTEST_TOOL.owned);
 
   it.each([
@@ -50,20 +50,20 @@ describe('флаги раннера в команде pytest', () => {
     ['--looponfail'],
     ['--collect-only'],
     ['--co'],
-  ])('%s — флаг раннера', (flag) => {
+  ])('%s: a runner flag', (flag) => {
     expect(owned([flag])).toEqual([flag]);
   });
 
   it.each([['-v'], ['-x'], ['-k'], ['-kfn'], ['-mslow'], ['-pno:cacheprovider'], ['--maxfail=2'], ['tests']])(
-    '%s — не флаг раннера (буква после флага со значением — значение)',
+    '%s: not a runner flag (a letter after a flag with a value is the value)',
     (flag) => {
       expect(owned([flag])).toEqual([]);
     },
   );
 });
 
-describe('группа pytest', () => {
-  it('воркеры — -n, отчёт — JUnit xunit1 с атрибутом file, файлы группы в конце', () => {
+describe('a pytest group', () => {
+  it('workers via -n, the report is JUnit xunit1 with the file attribute, the group files at the end', () => {
     expect(
       PYTEST_TOOL.groupArgs({
         baseArgs: ['-m', 'not slow'],
@@ -87,7 +87,7 @@ describe('readPytestJunit', () => {
     return readPytestJunit(join(dir, 'r.xml'), '/p');
   };
 
-  it('сьют на файл; прошёл, упал, пропущен; ошибка сбора модуля — сьют без тестов', () => {
+  it('a suite per file; passed, failed, skipped; a module collection error is a suite without tests', () => {
     const result = read(
       '<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest">' +
         '<testcase classname="tests.test_one" name="test_a" file="tests/test_one.py" line="2" time="0.250" />' +
@@ -160,8 +160,8 @@ describe('readPytestJunit', () => {
     });
   });
 
-  it('файла нет — «не записал»; обрезан — «не JUnit XML»', () => {
-    expect(readPytestJunit(join(dir, 'нет.xml'), '/p')).toEqual({ kind: 'missing' });
+  it('no file: "did not write"; truncated: "not JUnit XML"', () => {
+    expect(readPytestJunit(join(dir, 'none.xml'), '/p')).toEqual({ kind: 'missing' });
     expect(read('<?xml version="1.0"?><testsuites><testsuite><testcase name="a"').kind).toBe('invalid');
   });
 });

@@ -1,34 +1,34 @@
 {
   "src/assess-tests.ts": {
     "count": 4,
-    "reason": "TEST_CALLEES, ITERATING_METHODS и FALLBACK_TEST_CALL — словари разбора, по которым assessTests оценивает число тестов и его доказанность; другого читателя у них нет"
+    "reason": "TEST_CALLEES, ITERATING_METHODS and FALLBACK_TEST_CALL are the parsing dictionaries by which assessTests estimates the number of tests and whether it is proven; they have no other reader"
   },
   "src/bin/jest-assert-no-skipped.ts": {
     "count": 3,
-    "reason": "точка входа CLI: args, allowPartial и paths — разбор argv в теле скрипта, а не сущности модуля; файл ничего не экспортирует"
+    "reason": "a CLI entry point: args, allowPartial and paths are argv parsing in the script body, not module entities; the file exports nothing"
   },
   "src/constants/exit-code.constant.ts": {
     "count": 2,
-    "reason": "ExitCode выведен из значений словаря EXIT_CODE (typeof EXIT_CODE[keyof …]) и без него не существует; порознь тип и словарь разошлись бы"
+    "reason": "ExitCode is derived from the values of the EXIT_CODE dictionary (typeof EXIT_CODE[keyof …]) and does not exist without it; apart, the type and the dictionary would drift"
   },
   "src/find-skipped-tests.ts": {
     "count": 2,
-    "reason": "SKIPPED_STATUSES — статусы jest, которые findSkippedTests считает пропуском; это условие функции, а не отдельная настройка"
+    "reason": "SKIPPED_STATUSES are the jest statuses findSkippedTests counts as skipped; this is the function condition, not a separate setting"
   },
   "src/merge-coverage.ts": {
     "count": 7,
-    "reason": "sumCounters, sumBranches, DRIVE_LETTER и coverageKey — шаги слияния mergeCoverage; COVERAGE_PATH_PLATFORM и MergeCoverageOptions — её опция платформы путей и форма опций"
+    "reason": "sumCounters, sumBranches, DRIVE_LETTER and coverageKey are the steps of the mergeCoverage merge; COVERAGE_PATH_PLATFORM and MergeCoverageOptions are its path platform option and the options shape"
   },
   "src/merge-reports.ts": {
     "count": 3,
-    "reason": "CounterKey и COUNTERS — перечень счётчиков отчёта jest, которые суммирует mergeReports; вне слияния не читаются"
+    "reason": "CounterKey and COUNTERS are the list of jest report counters that mergeReports sums; they are not read outside the merge"
   },
   "src/types/jest-report.type.ts": {
     "count": 3,
-    "reason": "JestAssertion и JestSuiteResult — вложенные части формы JestReport (ответ jest --json); отдельно от отчёта они не встречаются"
+    "reason": "JestAssertion and JestSuiteResult are nested parts of the JestReport shape (the jest --json answer); they do not occur apart from the report"
   },
   "src/types/process-runner.type.ts": {
     "count": 2,
-    "reason": "ProcessResult — тип ответа порта ProcessRunner; порт и его ответ — один контракт, который реализуют spawnProcess и подделки спек"
+    "reason": "ProcessResult is the answer type of the ProcessRunner port; the port and its answer are one contract implemented by spawnProcess and the spec fakes"
   }
 }

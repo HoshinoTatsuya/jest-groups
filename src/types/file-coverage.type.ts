@@ -1,4 +1,4 @@
-/** Покрытие файла в форме istanbul `coverage-final.json` (то, что пишет jest). */
+/** File coverage in the istanbul `coverage-final.json` shape (what jest writes). */
 export interface FileCoverage {
   readonly path?: string;
   readonly statementMap?: Record<string, { readonly start?: { readonly line: number } }>;

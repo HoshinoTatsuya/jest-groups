@@ -5,18 +5,18 @@ import { parseVitestListOutput } from './parse-vitest-list-output';
 import { vitestFilterUnits } from './vitest-filter-units';
 
 /**
- * vitest (4.x). Выборка — `vitest list --filesOnly --json` (файлы не
- * исполняются), группа — `vitest run <файлы>` с отчётом в форме `jest --json`
- * (JSON-репортёр vitest пишет ту же форму). Воркеры — и флагом, и
- * `VITEST_MAX_WORKERS`: переменная применяется при разборе конфига КАЖДОГО
- * проекта, а `maxWorkers` в конфиге проекта иначе побеждал бы флаг корня.
+ * vitest (4.x). The selection is `vitest list --filesOnly --json` (the files are not
+ * executed), a group is `vitest run <files>` with a report in the `jest --json` shape
+ * (the vitest JSON reporter writes the same shape). Workers are set both by the flag and by
+ * `VITEST_MAX_WORKERS`: the variable is applied when parsing the config of EVERY
+ * project, while `maxWorkers` in a project config would otherwise beat the root flag.
  *
- * Покрытие (`--merge-coverage`) сливает сам vitest: каждая группа пишет blob-отчёт с покрытием и
- * с выключенным порогом (`--coverage.thresholds=false` — иначе группа, видящая часть покрытия,
- * выходила с кодом 1 при зелёных тестах), а в конце `vitest run --merge-reports` сливает blob'ы
- * и сверяет пороги конфига (global, perFile, glob) по слитому покрытию — своим провайдером и
- * своим текстом. Проверено на vitest 4.1 и 5.1: порог 90 % при 50 % в каждой группе и 100 % у
- * набора — группы зелёные, слияние зелёное; слияние одной группы — отказ.
+ * Coverage (`--merge-coverage`) is merged by vitest itself: every group writes a blob report with coverage and
+ * with the threshold turned off (`--coverage.thresholds=false`: otherwise a group that sees part of the coverage
+ * exited with code 1 with green tests), and at the end `vitest run --merge-reports` merges the blobs
+ * and checks the config thresholds (global, perFile, glob) over the merged coverage, with its own provider and
+ * its own text. Checked on vitest 4.1 and 5.1: a threshold of 90 % with 50 % in each group and 100 % for
+ * the suite: the groups are green, the merge is green; merging one group is a failure.
  */
 export const VITEST_TOOL: ToolAdapter = {
   name: 'vitest',

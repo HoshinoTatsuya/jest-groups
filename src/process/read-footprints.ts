@@ -1,15 +1,15 @@
 import type { RunTool } from '../types/run-tool.type';
 
 /**
- * `phys_footprint` процессов `pids`, байт, из `footprint --noCategories -f bytes`. Это мера, которую
- * macOS сама считает нагрузкой процесса (столбец «Память» Мониторинга системы): резидентные
- * страницы плюс сжатые и выгруженные в своп. RSS на macOS её занижает: замер 28.11.2026 —
- * процесс с буфером 400 МБ, который больше не трогают, через полсекунды показывал 36 МБ RSS, а
- * затем 28 МБ, при footprint 412 МБ всё время, — под нехваткой памяти система сжимает нетронутые
- * страницы (на свободной машине RSS и footprint совпадают). Процесс,
- * которого уже нет, `footprint` пропускает (строка в stderr, код 0) — его в ответе просто нет.
- * Строка заголовка: `<имя> [<pid>]: 64-bit    Footprint: <n> B …`; имя может содержать что угодно,
- * поэтому берётся ПОСЛЕДНЯЯ `[pid]:` перед `Footprint:`, и только из запрошенных pid.
+ * `phys_footprint` of the processes `pids`, bytes, from `footprint --noCategories -f bytes`. This is the measure
+ * macOS itself counts as the process load (the "Memory" column of Activity Monitor): resident
+ * pages plus compressed ones and ones swapped out. RSS on macOS understates it: measured on 28.11.2026,
+ * a process with a 400 MB buffer that is no longer touched showed 36 MB RSS after half a second, and
+ * then 28 MB, with a footprint of 412 MB all the time: under memory pressure the system compresses untouched
+ * pages (on a free machine RSS and footprint coincide). A process
+ * that is already gone is skipped by `footprint` (a line in stderr, code 0): it is simply absent from the answer.
+ * The header line: `<name> [<pid>]: 64-bit    Footprint: <n> B …`; the name may contain anything,
+ * so the LAST `[pid]:` before `Footprint:` is taken, and only from the requested pids.
  */
 export const readFootprints = (pids: number[], run: RunTool): Map<number, number> => {
   const found = new Map<number, number>();

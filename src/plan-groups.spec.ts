@@ -2,7 +2,7 @@ import { planCap } from './plan-cap';
 import { planGroups } from './plan-groups';
 
 describe('planGroups', () => {
-  it('держит каждую группу не выше потолка', () => {
+  it('keeps every group no higher than the ceiling', () => {
     const entries = [
       { file: 'a', tests: 100 },
       { file: 'b', tests: 150 },
@@ -17,9 +17,9 @@ describe('planGroups', () => {
     expect(groups.flat().sort()).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('упаковка от тяжёлых к лёгким: групп меньше, чем по порядку имён', () => {
-    // По порядку имён: [a], [b, c], [d] — три запуска jest. По убыванию с
-    // первым подходящим местом: [a, c], [b, d] — два, каждый ровно 285.
+  it('packing from heavy to light: fewer groups than by name order', () => {
+    // By name order: [a], [b, c], [d]: three jest runs. By descending size with
+    // the first fitting place: [a, c], [b, d]: two, each exactly 285.
     const entries = [
       { file: 'a', tests: 150 },
       { file: 'b', tests: 150 },
@@ -32,9 +32,9 @@ describe('planGroups', () => {
     ]);
   });
 
-  it('сначала тяжёлые: первое подходящее место по порядку имён дало бы лишнюю группу', () => {
-    // По именам с первым подходящим местом: [a, b], [c], [d] — три. От
-    // тяжёлых: [c, a], [d, b] — две.
+  it('heavy ones first: the first fitting place by name order would give an extra group', () => {
+    // By names with the first fitting place: [a, b], [c], [d]: three. From
+    // the heavy ones: [c, a], [d, b]: two.
     const entries = [
       { file: 'a', tests: 100 },
       { file: 'b', tests: 100 },
@@ -47,7 +47,7 @@ describe('planGroups', () => {
     ]);
   });
 
-  it('раскладка не зависит от порядка входа', () => {
+  it('the layout does not depend on the input order', () => {
     const entries = [
       { file: 'x', tests: 40 },
       { file: 'y', tests: 40 },
@@ -57,7 +57,7 @@ describe('planGroups', () => {
     expect(planGroups([...entries].reverse(), 285)).toEqual(planGroups(entries, 285));
   });
 
-  it('сумма ровно на потолке остаётся в группе', () => {
+  it('a sum exactly at the ceiling stays in the group', () => {
     expect(
       planGroups(
         [
@@ -69,7 +69,7 @@ describe('planGroups', () => {
     ).toEqual([['a', 'b']]);
   });
 
-  it('файл тяжелее потолка идёт группой из одного файла, к ней ничего не добавляется', () => {
+  it('a file heavier than the ceiling goes in a group of one file, nothing is added to it', () => {
     expect(
       planGroups(
         [
@@ -82,17 +82,17 @@ describe('planGroups', () => {
     ).toEqual([['big'], ['a', 'c']]);
   });
 
-  it('пустая выборка — ни одной группы', () => {
+  it('an empty selection: not a single group', () => {
     expect(planGroups([], 285)).toEqual([]);
   });
 });
 
 describe('planCap', () => {
-  it('300 → 285: запас 5 % на рост файлов с прошлого прогона', () => {
+  it('300 → 285: a 5 % margin for the growth of files since the previous run', () => {
     expect(planCap(300)).toBe(285);
   });
 
-  it('не опускается ниже одного теста', () => {
+  it('does not go below one test', () => {
     expect(planCap(1)).toBe(1);
   });
 });

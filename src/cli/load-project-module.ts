@@ -5,17 +5,17 @@ import type { LoadedModule } from '../types/loaded-module.type';
 import { valueText } from '../value-text';
 
 /**
- * Модуль `id`, как его увидел бы код проекта в `cwd`. Не найден САМ модуль —
- * его нет; любой другой отказ (битая установка, не найдена его зависимость) —
- * отдельный ответ с причиной, а не «нет».
+ * The module `id` as the project code in `cwd` would see it. If the module ITSELF is not found,
+ * it is absent; any other failure (a broken installation, its dependency not found) is
+ * a separate answer with a reason, not "absent".
  */
 export const loadProjectModule = (cwd: string, id: string): LoadedModule => {
   try {
     return { kind: 'loaded', module: createRequire(join(cwd, 'package.json'))(id) };
   } catch (error) {
-    // Поля, а не instanceof Error: ошибка из другого контекста (vm, песочница
-    // jest) не наследует здешний Error.
-    // Бросающий геттер поля — полей нет: отказ остаётся «не загрузился», а не TypeError.
+    // Fields, not instanceof Error: an error from another realm (vm, the jest
+    // sandbox) does not inherit the local Error.
+    // A throwing field getter means no fields: the refusal stays "did not load", not a TypeError.
     let code: unknown;
     let raw: unknown;
     try {

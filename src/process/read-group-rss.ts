@@ -5,12 +5,12 @@ import { readFootprints } from './read-footprints';
 import { runTool } from './run-tool';
 
 /**
- * Суммарная память процессов группы `pgid`, байт; null — измерить нечем. Linux — RSS из `/proc`
- * (в slim-образах нет `ps`); macOS — по каждому процессу большее из `phys_footprint` и RSS (RSS
- * там занижен сжатием страниц, а footprint меньше RSS бывает на общих страницах — потолок не
- * становится мягче прежнего); нет `footprint` или он не ответил — RSS. FreeBSD и OpenBSD — RSS из
- * `ps`. Windows — null: групп процессов POSIX там нет, и потолок памяти не действует (раннер
- * говорит об этом одной строкой на старте, а не молчит).
+ * The total memory of the processes of the group `pgid`, bytes; null means nothing to measure with. Linux: RSS from `/proc`
+ * (slim images have no `ps`); macOS: for each process the larger of `phys_footprint` and RSS (RSS
+ * is understated there by page compression, and a footprint smaller than RSS happens on shared pages: the ceiling does not
+ * become softer than before); no `footprint` or it did not answer: RSS. FreeBSD and OpenBSD: RSS from
+ * `ps`. Windows: null: there are no POSIX process groups there, and the memory ceiling does not apply (the runner
+ * says so in one line at startup instead of staying silent).
  */
 export const readGroupRss = (
   pgid: number,
@@ -25,7 +25,7 @@ export const readGroupRss = (
       }
       try {
         const stat = readFileSync(`/proc/${entry}/stat`, 'utf8');
-        // Имя процесса в скобках может содержать пробелы: поля — после последней `)`.
+        // The process name in parentheses may contain spaces: the fields come after the last `)`.
         const fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
         if (Number(fields[2]) !== pgid) {
           continue;
@@ -34,7 +34,7 @@ export const readGroupRss = (
         const kb = /^VmRSS:\s+(\d+)\s+kB/m.exec(status)?.[1];
         total += kb === undefined ? 0 : Number(kb) * 1024;
       } catch {
-        // процесс завершился между readdir и чтением
+        // the process exited between readdir and the read
       }
     }
     return total;

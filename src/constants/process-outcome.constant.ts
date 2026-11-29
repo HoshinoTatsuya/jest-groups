@@ -1,9 +1,9 @@
 import { deepFreeze } from '../deep-freeze';
 
 /**
- * Чем закончился процесс группы. Различаются, потому что лечатся по-разному:
- * упавшие тесты — код, снятие по времени — зависший тест, по памяти — тяжёлая
- * спека, по сигналу — внешняя остановка.
+ * How a group process ended. They differ because they are treated differently:
+ * failed tests are code, being taken down by time is a hanging test, by memory a heavy
+ * spec, by a signal an external stop.
  */
 export const PROCESS_OUTCOME = {
   exited: 'exited',

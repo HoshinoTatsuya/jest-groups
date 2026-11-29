@@ -1,10 +1,10 @@
 /**
- * Итог снимков слитого отчёта. Прежде брался итог ПЕРВОЙ группы: устаревшие
- * снимки и непроверенные ключи остальных групп из отчёта пропадали. Поля
- * сливаются по смыслу (jest 30, `TestScheduler`): счётчики по файлам спек —
- * суммой; устаревшие ФАЙЛЫ снимков (`filesRemovedList`) jest ищет по всему
- * дереву в каждой группе — поэтому объединение, а не сумма (иначе их стало бы
- * «групп × N»); `failure` — если провалилась хоть одна группа.
+ * The snapshot summary of a merged report. Previously the summary of the FIRST group was taken: obsolete
+ * snapshots and unchecked keys of the other groups disappeared from the report. The fields
+ * are merged by meaning (jest 30, `TestScheduler`): counters per spec file are
+ * summed; obsolete snapshot FILES (`filesRemovedList`) jest looks for across the whole
+ * tree in each group, so a union, not a sum (otherwise there would be
+ * "groups × N" of them); `failure` if at least one group failed.
  */
 export const mergeSnapshotSummaries = (
   summaries: readonly Record<string, unknown>[],

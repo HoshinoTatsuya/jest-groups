@@ -3,9 +3,9 @@ import type { FileCoverage } from '../types/file-coverage.type';
 import { coveragePercent } from './coverage-percent';
 
 /**
- * Итог покрытия файла — тем же способом, что `FileCoverage.toSummary()`
- * istanbul: строка покрыта, если покрыт хоть один оператор, начинающийся на
- * ней; ветви — по каждому исходу; операторы и функции — по счётчикам.
+ * The coverage summary of a file, the same way as istanbul `FileCoverage.toSummary()`:
+ * a line is covered if at least one statement starting on it is covered;
+ * branches by each outcome; statements and functions by counters.
  */
 export const summarizeCoverage = (coverage: FileCoverage): CoverageSummary => {
   const lines = new Map<number, number>();

@@ -1,6 +1,6 @@
 import { deepFreeze } from '../deep-freeze';
 
-/** Исход группы в состоянии прогона: по нему возобновление выбирает, что гнать снова. */
+/** The group outcome in the run state: resuming uses it to choose what to run again. */
 export const GROUP_STATUS = {
   passed: 'passed',
   failed: 'failed',

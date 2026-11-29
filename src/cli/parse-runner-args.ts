@@ -2,9 +2,9 @@ import { JestGroupsError } from '../jest-groups.error';
 import type { RunnerArgs } from './runner-args.type';
 
 /**
- * Разбор `<флаги раннера> -- <команда>`. Неизвестный флаг раннера — отказ:
- * прежде опечатка (`--merge-coverge`) молча пропускалась, и прогон шёл без
- * того, о чём просили.
+ * Parsing `<runner flags> -- <command>`. An unknown runner flag is refused:
+ * previously a typo (`--merge-coverge`) was silently skipped, and the run went without
+ * what was asked for.
  */
 export const parseRunnerArgs = (argv: readonly string[], usage: string): RunnerArgs => {
   const separator = argv.indexOf('--');
@@ -22,30 +22,32 @@ export const parseRunnerArgs = (argv: readonly string[], usage: string): RunnerA
     if (VALUED.includes(name)) {
       const value = inline ?? flags[++index];
       if (value === undefined || value === '' || (inline === undefined && value.startsWith('--'))) {
-        throw new JestGroupsError(`${name} без значения; ${usage}`);
+        throw new JestGroupsError(`${name} without a value; ${usage}`);
       }
       valued.set(name, value);
     } else if (SWITCHES.includes(name) && inline === undefined) {
       switches.add(name);
     } else {
-      throw new JestGroupsError(`неизвестный флаг раннера «${flag}»; ${usage}`);
+      throw new JestGroupsError(`unknown runner flag "${flag}"; ${usage}`);
     }
   }
   const out = valued.get('--out');
   if (out === undefined) {
-    throw new JestGroupsError(`не задан --out <отчёт.json>; ${usage}`);
+    throw new JestGroupsError(`--out <report.json> is not set; ${usage}`);
   }
   const shardText = valued.get('--shard');
   const shardMatch = shardText === undefined ? null : /^(\d+)\/(\d+)$/.exec(shardText);
   if (shardText !== undefined && shardMatch === null) {
-    throw new JestGroupsError(`--shard «${shardText}»: нужна форма <номер>/<всего>, например 2/4`);
+    throw new JestGroupsError(
+      `--shard "${shardText}": the form <number>/<total> is required, for example 2/4`,
+    );
   }
   const fromText = valued.get('--from-group');
   if (fromText !== undefined && !/^\d+$/.test(fromText)) {
-    throw new JestGroupsError(`--from-group «${fromText}»: нужен номер группы`);
+    throw new JestGroupsError(`--from-group "${fromText}": a group number is required`);
   }
   if (fromText !== undefined && switches.has('--failed-only')) {
-    throw new JestGroupsError('--from-group и --failed-only — разные способы возобновления, нужен один');
+    throw new JestGroupsError('--from-group and --failed-only are different ways to resume, one is required');
   }
   const mergeCoverageTo = valued.get('--merge-coverage');
   const junitTo = valued.get('--junit');

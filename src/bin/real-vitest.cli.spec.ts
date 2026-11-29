@@ -13,16 +13,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * Собранный `vitest-groups` против НАСТОЯЩЕГО vitest каждой поддерживаемой
- * линии (devDependencies пакета: 4.1 и latest 5.x) во временном проекте.
- * Проверяется то, что у vitest устроено иначе, чем у jest: путь в команде —
- * фильтр-подстрока, воркеры проекта из конфига, форма выборки и отчёта.
+ * The built `vitest-groups` against the REAL vitest of each supported
+ * line (the package devDependencies: 4.1 and the latest 5.x) in a temporary project.
+ * What vitest does differently from jest is checked: a path in the command is
+ * a substring filter, the project workers come from the config, the shape of the selection and of the report.
  *
- * Бинарь — по пути пакета, а не `.bin/vitest`: оба пакета объявляют один
- * bin, и ссылка `.bin` достаётся одному из них по воле менеджера пакетов.
- * Линия 5 с её провайдером покрытия — отдельный пакет рабочего пространства
- * (`test-deps/vitest-5`): под псевдонимом в корне провайдер 5.x находил бы
- * свой peer `vitest` в корне, то есть vitest 4.
+ * The binary is taken by the package path, not `.bin/vitest`: both packages declare the same
+ * bin, and the `.bin` link goes to one of them at the will of the package manager.
+ * Line 5 with its coverage provider is a separate workspace package
+ * (`test-deps/vitest-5`): under an alias in the root the 5.x provider would find
+ * its `vitest` peer in the root, that is, vitest 4.
  */
 const RUNNER = join(__dirname, '..', '..', 'dist', 'bin', 'vitest-groups.js');
 const ASSERT = join(__dirname, '..', '..', 'dist', 'bin', 'jest-assert-no-skipped.js');
@@ -33,16 +33,16 @@ const VITESTS = [
   ['5 (latest)', join(MODULES_5, 'vitest'), join(MODULES_5, '@vitest', 'coverage-v8')],
 ] as const;
 if (!existsSync(RUNNER)) {
-  throw new Error(`нет ${RUNNER}: сначала pnpm run build`);
+  throw new Error(`no ${RUNNER}: run pnpm run build first`);
 }
 
-it('фикстуры различны: линии vitest 4 и 5', () => {
+it('the fixtures differ: vitest lines 4 and 5', () => {
   const major = (dir: string) =>
     (JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { version: string }).version.split(
       '.',
     )[0];
   expect(VITESTS.map(([, dir]) => major(dir))).toEqual(['4', '5']);
-  // Провайдер покрытия — той же линии, что vitest, и его peer `vitest` — именно этот vitest.
+  // The coverage provider is of the same line as vitest, and its `vitest` peer is exactly this vitest.
   expect(VITESTS.map(([, , coverage]) => major(coverage))).toEqual(['4', '5']);
   expect(
     VITESTS.map(
@@ -51,7 +51,7 @@ it('фикстуры различны: линии vitest 4 и 5', () => {
   ).toEqual([true, true]);
 });
 
-describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line, vitest, coverageProvider) => {
+describe.each(VITESTS)('vitest-groups on a real vitest %s', (_line, vitest, coverageProvider) => {
   let work = '';
   beforeEach(() => {
     work = realpathSync(mkdtempSync(join(tmpdir(), 'vitest-groups-real-')));
@@ -95,25 +95,25 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
       jestGroups: unknown;
     };
   const groupLines = (stdout: string): string[] =>
-    stdout.split('\n').filter((line) => line.startsWith('[группа '));
+    stdout.split('\n').filter((line) => line.startsWith('[group '));
 
-  it('файл, имя которого — подстрока пути другого, идёт с ним одной группой: ничего не выполнено дважды', () => {
+  it('a file whose name is a substring of another path goes in one group with it: nothing is executed twice', () => {
     write(
       'vitest.config.mjs',
       "export default { test: { globals: true, include: ['test/**/*.test.js'] } };\n",
     );
-    // vitest 4.1 сравнивает фильтр подстрокой: `test/a.test.js` захватывает `test/data.test.js`.
+    // vitest 4.1 compares the filter as a substring: `test/a.test.js` captures `test/data.test.js`.
     write('test/a.test.js', "it('a', () => expect(1).toBe(1));\n");
     write('test/data.test.js', "it('data', () => expect(1).toBe(1));\n");
     write('test/b.test.js', "it('b', () => expect(1).toBe(1));\n");
-    // Потолок 1 — чтобы разнести файлы; единица плана из двух файлов сама его
-    // тяжелее (делить её нельзя). Проверяется «ничего дважды», превышение — строкой.
+    // The ceiling of 1 is to spread the files; a plan unit of two files is heavier than it
+    // by itself (it cannot be split). "Nothing twice" is checked, the excess is a log line.
     const result = runner({ JEST_GROUP_MAX_TESTS: '1', JEST_GROUPS_STRICT: '0' });
 
-    expect(result.stdout).toContain('потолок факта 1 превышен');
+    expect(result.stdout).toContain('the fact ceiling 1 is exceeded');
     expect({ status: result.status, stderr: result.stderr }).toEqual({
       status: 0,
-      stderr: expect.not.stringContaining('ОТКАЗ'),
+      stderr: expect.not.stringContaining('FAILED'),
     });
     expect(groupLines(result.stdout)).toHaveLength(2);
     expect(
@@ -124,7 +124,7 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
     expect(report().jestGroups).toEqual({ tool: 'vitest', groups: 2 });
   }, 120_000);
 
-  /** Проект просит 8 воркеров; шесть файлов по 300 мс — поводов взять больше двух. */
+  /** The project asks for 8 workers; six files of 300 ms each: reasons to take more than two. */
   const writeWideProject = (): void => {
     write(
       'vitest.config.mjs',
@@ -140,7 +140,7 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
   const pools = (): Set<string> =>
     new Set(readFileSync(join(work, 'pool.log'), 'utf8').split('\n').filter(Boolean));
 
-  it('контроль фикстуры: без раннера тот же проект берёт больше двух воркеров', () => {
+  it('fixture control: without the runner the same project takes more than two workers', () => {
     writeWideProject();
     const direct = spawnSync(
       process.execPath,
@@ -156,7 +156,7 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
     expect(pools().size).toBeGreaterThan(2);
   }, 120_000);
 
-  it('maxWorkers проекта в конфиге не поднимает число воркеров выше двух', () => {
+  it('the project maxWorkers in the config does not raise the number of workers above two', () => {
     writeWideProject();
     const result = runner();
 
@@ -166,7 +166,7 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
     expect(report().numTotalTests).toBe(6);
   }, 120_000);
 
-  it('пропущенный тест vitest виден проверке пропусков по слитому отчёту', () => {
+  it('a skipped vitest test is visible to the skip check over the merged report', () => {
     write(
       'vitest.config.mjs',
       "export default { test: { globals: true, include: ['test/**/*.test.js'] } };\n",
@@ -175,12 +175,12 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
     expect(runner().status).toBe(0);
     const check = spawnSync(process.execPath, [ASSERT, join(work, 'r.json')], { encoding: 'utf8' });
     expect(check.status).toBe(1);
-    expect(check.stderr).toContain('пропущено тестов: 1');
+    expect(check.stderr).toContain('skipped tests: 1');
   }, 120_000);
 
-  describe('слияние покрытия самим vitest (--merge-coverage)', () => {
+  describe('coverage merging by vitest itself (--merge-coverage)', () => {
     const MERGED = 'coverage-final.json';
-    /** Две спеки, каждая покрывает половину src/math.js; порог — в конфиге проекта. */
+    /** Two specs, each covering half of src/math.js; the threshold is in the project config. */
     const writeCoverageProject = (thresholds: string, extra = ''): void => {
       mkdirSync(join(work, 'src'));
       mkdirSync(join(work, 'node_modules', '@vitest'), { recursive: true });
@@ -207,7 +207,7 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
       JSON.parse(readFileSync(join(work, MERGED), 'utf8')) as Record<string, { s: Record<string, number> }>;
     const twoGroups = { JEST_GROUP_MAX_TESTS: '1' };
 
-    it('контроль фикстуры: одна группа сама по себе ниже порога 90 % — vitest выходит с кодом 1', () => {
+    it('fixture control: one group by itself is below the 90 % threshold: vitest exits with code 1', () => {
       writeCoverageProject('{ lines: 90, functions: 90 }');
       const alone = spawnSync(
         process.execPath,
@@ -225,23 +225,23 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
       expect(`${alone.stdout}${alone.stderr}`).toContain('does not meet');
     }, 120_000);
 
-    it('группы по 50 % не падают на пороге 90 %, слитое 100 % его проходит; покрытие слито по всем группам', () => {
+    it('groups of 50 % do not fail on the 90 % threshold, the merged 100 % passes it; the coverage is merged over all groups', () => {
       writeCoverageProject('{ lines: 90, functions: 90 }');
       const result = runner(twoGroups, ['--merge-coverage', join(work, MERGED)]);
 
       expect({ status: result.status, stderr: result.stderr }).toEqual({
         status: 0,
-        stderr: expect.not.stringContaining('ОТКАЗ'),
+        stderr: expect.not.stringContaining('FAILED'),
       });
       expect(groupLines(result.stdout)).toHaveLength(2);
       const math = Object.entries(coverageOf()).find(([file]) => file.endsWith(join('src', 'math.js')));
       expect(math).toBeDefined();
-      // Каждый оператор файла выполнен хоть одной группой: слиты обе половины, а не последняя.
+      // Every statement of the file was executed by at least one group: both halves are merged, not the last one.
       expect(Object.values(math?.[1].s ?? {}).every((hits) => hits > 0)).toBe(true);
       expect(report().numTotalTests).toBe(2);
     }, 120_000);
 
-    it('слитое ниже порога — код 1 и отказ по порогу, текст порога — от vitest', () => {
+    it('the merged one is below the threshold: code 1 and a refusal by the threshold, the threshold text is from vitest', () => {
       writeCoverageProject(
         '{ lines: 100, functions: 100 }',
         'export function sub(a, b) {\n  return a - b;\n}\n',
@@ -251,17 +251,19 @@ describe.each(VITESTS)('vitest-groups на настоящем vitest %s', (_line
 
       expect(result.status).toBe(1);
       expect(output).toContain('does not meet');
-      expect(output).toContain('порог покрытия не выполнен по слитому покрытию всех групп');
-      // Слитое покрытие записано и при отказе по порогу: по нему видно, чего не хватает.
+      expect(output).toContain('the coverage threshold is not met by the merged coverage of all groups');
+      // The merged coverage is written also on a refusal by the threshold: it shows what is missing.
       expect(existsSync(join(work, MERGED))).toBe(true);
     }, 120_000);
 
-    it('шард — часть набора: порог не сверяется, и это названо', () => {
+    it('a shard is a part of the suite: the threshold is not checked, and this is named', () => {
       writeCoverageProject('{ lines: 90, functions: 90 }');
       const result = runner(twoGroups, ['--merge-coverage', join(work, MERGED), '--shard', '1/2']);
 
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain('порог покрытия не сверяется: прогон покрыл не весь набор');
+      expect(result.stdout).toContain(
+        'the coverage threshold is not checked: the run did not cover the whole suite',
+      );
       expect(existsSync(join(work, MERGED))).toBe(true);
     }, 120_000);
   });

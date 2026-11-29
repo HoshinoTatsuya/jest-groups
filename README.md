@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/@hoshinotatsuya/jest-groups.svg)](https://www.npmjs.com/package/@hoshinotatsuya/jest-groups)
 [![CI](https://github.com/HoshinoTatsuya/jest-groups/actions/workflows/ci.yml/badge.svg)](https://github.com/HoshinoTatsuya/jest-groups/actions/workflows/ci.yml)
 
-[Русская версия](README.ru.md) · [Changelog](CHANGELOG.md)
+[Russian version](README.ru.md) · [Changelog](CHANGELOG.md)
 
 Runs a jest suite (also vitest and pytest) in **sequential groups**: at most 300 tests per group,
 at most 2 workers, the next group starts after the previous one finished, and the results are
@@ -43,8 +43,8 @@ with pytest-xdist.
 executed, a group exceeded the ceiling, or the merged report contains skipped tests:
 
 ```text
-[группы jest] файлов 48, тестов по плану 864, групп 4 (до 300 тестов, по плану до 285, воркеров 2, последовательно)
-[группа 1, 1/4] файлов 4, тестов 285 (план 285) — ок за 1 с, память до 156 МБ
+[jest groups] files 48, planned tests 864, groups 4 (up to 300 tests, planned up to 285, workers 2, sequential)
+[group 1, 1/4] files 4, tests 285 (plan 285): ok in 1 s, memory up to 156 MB
 ```
 
 Select specs with jest's own options after `--` (`--testPathPatterns`, `--config`, `--selectProjects`);
@@ -375,7 +375,7 @@ Only the entries of the `exports` map (`.` and `./package.json`) are importable.
   a real Windows machine.
 - `--changed-since`, coverage merging and `--collect-tests` are not supported for pytest;
   `--collect-tests` is jest only; `jest-groups-merge` merges coverage of jest shards only.
-- **Log lines and failure messages are in Russian.**
+- **Log lines and failure messages are in English.**
 
 ## Failure behaviour
 

@@ -12,24 +12,24 @@ import { RUNNER_WATCHDOG } from './runner-watchdog';
 import { signalGroupQuietly } from './signal-group-quietly';
 
 /**
- * Настоящий запуск процесса: своя группа процессов (`detached`), и всё, что
- * раннер делает с запуском, делается со ВСЕЙ группой — обёрткой, jest,
- * воркерами.
+ * A real process start: its own process group (`detached`), and everything the
+ * runner does with a start is done with the WHOLE group: the wrapper, jest,
+ * the workers.
  *
- * - Отмена, потолок времени, потолок памяти: SIGTERM группе, через
- *   `killGraceMs` — SIGKILL. Прежде сигнал получал только прямой потомок, и
- *   jest за shell-обёрткой без exec доигрывал сиротой.
- * - Выход прямого потомка — не конец: если в группе остались процессы (обёртка
- *   вышла, jest нет; тест оставил сервер), они снимаются тем же порядком, а
- *   результат помечается `leftovers`.
- * - Выборка (`capture`): после выхода группы pipe ждётся не дольше
- *   PIPE_DRAIN_MS. Прежде раннер ждал 'close' pipe, а его держал процесс,
- *   сбежавший из группы, — бесконечно, если тот завис.
- * - stdin — /dev/null: процесс отдельной группы, читающий терминал, был бы
- *   остановлен SIGTTIN и висел.
+ * - A cancellation, a time ceiling, a memory ceiling: SIGTERM to the group, after
+ *   `killGraceMs` SIGKILL. Previously only the direct child got the signal, and
+ *   jest behind a shell wrapper without exec played on as an orphan.
+ * - An exit of the direct child is not the end: if processes are left in the group (the wrapper
+ *   exited, jest did not; a test left a server), they are taken down in the same order, and
+ *   the result is marked `leftovers`.
+ * - The selection (`capture`): after the group exits the pipe is waited for no longer than
+ *   PIPE_DRAIN_MS. Previously the runner waited for the pipe 'close', and it was held by a process
+ *   that escaped the group: forever, if that one hung.
+ * - stdin is /dev/null: a process of a separate group reading the terminal would be
+ *   stopped by SIGTTIN and would hang.
  *
- * На Windows групп POSIX нет: процесс в той же консоли, снятие — деревом
- * (`taskkill /T /F`), остатки после выхода не ищутся, память не меряется.
+ * On Windows there are no POSIX groups: the process is in the same console, taking down is by tree
+ * (`taskkill /T /F`), leftovers after the exit are not looked for, memory is not measured.
  */
 export const spawnProcess: ProcessRunner = (executable, args, mode, options = {}) =>
   new Promise((resolvePromise, reject) => {
@@ -88,7 +88,7 @@ export const spawnProcess: ProcessRunner = (executable, args, mode, options = {}
     if (pid !== undefined) {
       LIVE_PROCESS_GROUPS.add(pid);
       if (!windows) {
-        // Раннер, убитый SIGKILL, группу уже не снимет — её снимет сторож.
+        // A runner killed by SIGKILL will not take the group down: the watchdog will.
         RUNNER_WATCHDOG.watch(pid, graceMs);
       }
     }
@@ -134,7 +134,7 @@ export const spawnProcess: ProcessRunner = (executable, args, mode, options = {}
       }
     };
     const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-    /** Ждать, пока в группе не останется процессов, — не дольше `ms`. */
+    /** Wait until no processes are left in the group, no longer than `ms`. */
     const drained = async (ms: number): Promise<boolean> => {
       for (let waited = 0; waited < ms; waited += 50) {
         if (pid === undefined || !isProcessGroupAlive(pid)) {
@@ -153,8 +153,8 @@ export const spawnProcess: ProcessRunner = (executable, args, mode, options = {}
       void (async () => {
         let leftovers = false;
         if (!windows && pid !== undefined && isProcessGroupAlive(pid)) {
-          // Прямой потомок вышел, а группа жива: обёртка без exec, сбежавший
-          // воркер, сервер из теста. Снимаются тем же порядком, что и по сигналу.
+          // The direct child exited, but the group is alive: a wrapper without exec, an escaped
+          // worker, a server from a test. They are taken down in the same order as by a signal.
           if (!stopping) {
             leftovers = true;
             signalGroup('SIGTERM');

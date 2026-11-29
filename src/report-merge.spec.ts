@@ -10,7 +10,7 @@ import { mergeSnapshotSummaries } from './merge-snapshot-summaries';
 import { parseListTestsOutput } from './parse-list-tests-output';
 import { toJunitXml } from './to-junit-xml';
 
-describe('mergeReports: снимки и открытые дескрипторы — со всех групп', () => {
+describe('mergeReports: snapshots and open handles come from all groups', () => {
   const snapshot = (over: Record<string, unknown>) => ({
     added: 0,
     didUpdate: false,
@@ -29,7 +29,7 @@ describe('mergeReports: снимки и открытые дескрипторы 
     ...over,
   });
 
-  it('счётчики — суммой, failure — если хоть одна группа, непроверенные ключи — списком', () => {
+  it('counters as a sum, failure if at least one group, unchecked keys as a list', () => {
     const merged = mergeReports([
       { success: true, snapshot: snapshot({ matched: 3, total: 3 }), openHandles: [] },
       {
@@ -56,7 +56,7 @@ describe('mergeReports: снимки и открытые дескрипторы 
     expect(merged.openHandles).toEqual([{ message: 'TCPSERVERWRAP' }]);
   });
 
-  it('устаревшие файлы снимков jest находит в КАЖДОЙ группе — объединение, а не сумма', () => {
+  it('jest finds obsolete snapshot files in EACH group: a union, not a sum', () => {
     const orphan = snapshot({
       filesRemoved: 1,
       filesRemovedList: ['/p/__snapshots__/gone.spec.ts.snap'],
@@ -67,7 +67,7 @@ describe('mergeReports: снимки и открытые дескрипторы 
     expect(merged?.filesRemovedList).toEqual(['/p/__snapshots__/gone.spec.ts.snap']);
   });
 
-  it('у групп без снимков (не jest) — поля нет; прерванная группа — wasInterrupted', () => {
+  it('groups without snapshots (not jest) have no field; an interrupted group gives wasInterrupted', () => {
     const merged = mergeReports([{ success: true }, { success: true, wasInterrupted: true }]);
     expect(merged.snapshot).toBeUndefined();
     expect(merged.wasInterrupted).toBe(true);
@@ -76,7 +76,7 @@ describe('mergeReports: снимки и открытые дескрипторы 
 });
 
 describe('toJunitXml', () => {
-  it('сьюты, падения, пропуски, неподгрузившийся сьют — ошибкой; управляющие символы сняты', () => {
+  it('suites, failures, skipped tests, a suite that did not load as an error; control characters removed', () => {
     const xml = toJunitXml(
       {
         testResults: [
@@ -128,7 +128,7 @@ describe('toJunitXml', () => {
     );
   });
 
-  it('escapeXml: пять сущностей и недопустимые в XML символы', () => {
+  it('escapeXml: five entities and characters not allowed in XML', () => {
     expect(escapeXml(`<a href="x">'&'</a>\u0007`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;&apos;&amp;&apos;&lt;/a&gt;',
     );
@@ -151,22 +151,22 @@ describe('checkReportFile (jest-assert-no-skipped)', () => {
     testResults: [{ name: 'a', assertionResults: [{ status: 'passed', fullName: 'x' }] }],
   };
 
-  it('чистый отчёт — 0', () => {
+  it('a clean report: 0', () => {
     expect(check(green).exitCode).toBe(0);
   });
 
-  it('частичный отчёт без --allow-partial — отказ; с ним — проверка как обычно', () => {
+  it('a partial report without --allow-partial: refused; with it: checked as usual', () => {
     const partial = { ...green, jestGroups: { tool: 'jest', groups: 1, partial: 'changed-since main' } };
     expect(check(partial)).toEqual({
       exitCode: 1,
       lines: [
-        'ОТКАЗ: отчёт частичный (changed-since main) — он не покрывает весь набор; для быстрого прогона задайте --allow-partial явно',
+        'FAILED: the report is partial (changed-since main): it does not cover the whole suite; for a quick run pass --allow-partial explicitly',
       ],
     });
     expect(check(partial, true).exitCode).toBe(0);
   });
 
-  it('пустой частичный («изменённых нет») с --allow-partial — 0; пустой полный — отказ', () => {
+  it('an empty partial one ("nothing changed") with --allow-partial: 0; an empty full one: refused', () => {
     const empty = { success: true, numTotalTests: 0, testResults: [] };
     expect(
       check({ ...empty, jestGroups: { tool: 'jest', groups: 0, partial: 'changed-since HEAD' } }, true)
@@ -175,30 +175,30 @@ describe('checkReportFile (jest-assert-no-skipped)', () => {
     expect(check(empty, true).exitCode).toBe(1);
   });
 
-  it('шард — не частичный отчёт: проверяется без --allow-partial', () => {
+  it('a shard is not a partial report: it is checked without --allow-partial', () => {
     expect(check({ ...green, jestGroups: { tool: 'jest', groups: 1, shard: '1/2' } }).exitCode).toBe(0);
   });
 });
 
-describe('пробелы мутаций: разбор выборки', () => {
-  it('из двух массивов строк — ПОСЛЕДНИЙ (первый — эхо обёртки)', () => {
+describe('mutation gaps: parsing the selection', () => {
+  it('of two string arrays, the LAST (the first is a wrapper echo)', () => {
     expect(parseListTestsOutput('noise\n["/old.spec.ts"]\n["/a.spec.ts","/b.spec.ts"]\n')).toEqual([
       '/a.spec.ts',
       '/b.spec.ts',
     ]);
   });
 
-  it('экранированная кавычка в пути не закрывает строку раньше времени', () => {
+  it('an escaped quote in a path does not close the string too early', () => {
     expect(parseListTestsOutput('["/app/x\\"]/a.spec.ts"]\n')).toEqual(['/app/x"]/a.spec.ts']);
   });
 
-  it('незакрытый последний массив — берётся предыдущий целый', () => {
+  it('an unclosed last array: the previous complete one is taken', () => {
     expect(parseListTestsOutput('["/a.spec.ts"]\n[\n  "/b.spec.ts",\n')).toEqual(['/a.spec.ts']);
   });
 });
 
-describe('пробелы мутаций: findRunFailures, «сьют не загрузился»', () => {
-  it('упавший сьют С тестами — не «не загрузился» (это упавшие тесты)', () => {
+describe('mutation gaps: findRunFailures, "the suite did not load"', () => {
+  it('a failed suite WITH tests is not "did not load" (those are failed tests)', () => {
     const reasons = findRunFailures({
       success: false,
       numFailedTests: 1,
@@ -206,10 +206,10 @@ describe('пробелы мутаций: findRunFailures, «сьют не заг
         { name: 'a', status: 'failed', assertionResults: [{ status: 'failed', fullName: 'x' }] } as never,
       ],
     });
-    expect(reasons).toEqual(['отчёт не успешен (success: false)', 'упало тестов: 1']);
+    expect(reasons).toEqual(['the report did not succeed (success: false)', 'failed tests: 1']);
   });
 
-  it('успешный сьют без тестов — не «не загрузился»', () => {
+  it('a successful suite without tests is not "did not load"', () => {
     expect(
       findRunFailures({
         success: true,
@@ -218,12 +218,12 @@ describe('пробелы мутаций: findRunFailures, «сьют не заг
     ).toEqual([]);
   });
 
-  it('упавший сьют без тестов — «не загрузился»', () => {
+  it('a failed suite without tests: "did not load"', () => {
     expect(
       findRunFailures({
         success: true,
         testResults: [{ name: 'a', status: 'failed', assertionResults: [] } as never],
       }),
-    ).toEqual(['a: сьют не загрузился — ни одного теста']);
+    ).toEqual(['a: the suite did not load: not a single test']);
   });
 });

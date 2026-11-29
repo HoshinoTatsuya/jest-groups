@@ -1,9 +1,9 @@
-/** Показания машины перед группой. */
+/** The machine readings before a group. */
 export interface MachineLoad {
-  /** Память, доступная новым процессам без вытеснения, байт. */
+  /** The memory available to new processes without eviction, bytes. */
   readonly freeBytes: number;
   readonly totalBytes: number;
-  /** load average за минуту; на Windows — null (не измеряется). */
+  /** The one-minute load average; null on Windows (not measured). */
   readonly load1: number | null;
   readonly cores: number;
 }
