@@ -410,6 +410,10 @@ separate workspace package (`test-deps/vitest-5`): under an alias in the root, t
 `vitest` would resolve to the root vitest 4. Without the Python venv the pytest spec fails with this instruction (it is not
 skipped). No Docker or databases are needed.
 
+## Security
+
+Report vulnerabilities privately, as described in [SECURITY.md](./SECURITY.md); please do not open a public issue for one.
+
 ## License
 
 [MIT](LICENSE) © 2026 Hoshino Tatsuya
